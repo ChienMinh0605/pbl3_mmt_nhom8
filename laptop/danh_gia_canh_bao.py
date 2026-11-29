@@ -6,6 +6,9 @@
     python danh_gia_canh_bao.py --max-buoi 10 --jobs 4            # chạy nhanh
     python danh_gia_canh_bao.py --du-doan ../results/<...>_canh_bao/du_doan.joblib --tham-so so_window_nga=2
                                                                   # chỉ chấm lại với tham số khác, không train
+    python danh_gia_canh_bao.py --rx rx1 --ten B3_1rx             # baseline B3: chỉ dùng RX1
+    python danh_gia_canh_bao.py --nga-nguong --ten B5_nga         # baseline B5: ngã bằng ngưỡng thay cho mô hình
+Baseline: xem QUY_TRINH_DANH_GIA.md mục 3. Mỗi lần chạy ghi thêm lenh.txt (lệnh + commit) vào thư mục kết quả.
 
 Mỗi lượt train 3 bộ phân loại trên các buổi train (file đặc trưng sẵn trong <data>/features, features_action; buổi chưa
 có file thì tính bằng features.py; cột theo train.FEATURE_RE): mức hoạt động (6 s), ≥ 2 người (6 s), động tác (3 s).
@@ -83,9 +86,14 @@ def luoi(t, amp, a, e, rate):
     return out
 
 
-def truot(d, rate=100.0):
-    """Đặc trưng trượt từ dữ liệu thô (không dùng nhãn) + sự thật của một buổi."""
+def truot(d, rate=100.0, chi_rx=None):
+    """Đặc trưng trượt từ dữ liệu thô (không dùng nhãn) + sự thật của một buổi. chi_rx ("rx1"): chỉ giữ board đó
+    (baseline B3 – một RX): cả đặc trưng, nhịp thở lẫn cờ kênh chỉ từ board này."""
     meta, boards, labels = F.load_session(d)
+    if chi_rx:
+        boards = {k: v for k, v in boards.items() if k.lower() == chi_rx}
+        if not boards:
+            raise SystemExit(f"{d.name}: không có board {chi_rx}")
     t0 = min(v[0][0] for v in boards.values())
     t1 = max(v[0][-1] for v in boards.values())
 
@@ -109,7 +117,7 @@ def truot(d, rate=100.0):
         tho_rx.append((round(float(e), 3), gop_tho([uoc_luong([a], rate) for a in amps])))   # gộp muộn: mỗi board tự đo
     st = pd.read_csv(d / "stat.csv") if (d / "stat.csv").exists() else pd.DataFrame(
         columns=["host_time", "board", "n_rx", "n_filtered"])
-    st = st[st["board"].astype(str).str.startswith("RX")]
+    st = st[st["board"].astype(str).str.lower() == chi_rx] if chi_rx else st[st["board"].astype(str).str.startswith("RX")]
     ban = list(zip(st["host_time"].round(3), kenh_ban(st["n_rx"], st["n_filtered"], rate)))
     sim = meta.get("simulator") or {}
     th = sim.get("t0_host", t0)                       # buổi cũ không có t0_host: lấy gói CSI đầu (sai số vài ms)
@@ -142,9 +150,10 @@ def nhan_truot(r, cach="da_so"):
     return x.dropna(subset=["activity"]).astype({"activity": int})
 
 
-def mot_buoi(dd, d):
-    """truot() + đặc trưng để train: file sẵn trong <dd>/features, features_action; chưa có thì tính bằng features."""
-    r = truot(d)
+def mot_buoi(dd, d, chi_rx=None):
+    """truot() + đặc trưng để train: file sẵn trong <dd>/features, features_action; chưa có thì tính bằng features.
+    Với chi_rx, cột của board khác bị bỏ ở bước chọn cột (giao với cột của đặc trưng trượt)."""
+    r = truot(d, chi_rx=chi_rx)
     for key, kieu, ham in (("f6", "features", F.session_windows), ("fa", "features_action", F.action_windows)):
         f = dd / kieu / f"{d.name}.csv"
         r[key] = pd.read_csv(f) if f.exists() else ham(d)[1]
@@ -152,6 +161,28 @@ def mot_buoi(dd, d):
 
 
 # --------------------------------------------------------------------------- mô hình
+COT_NGA_NGUONG = "mon_slope"     # B5: độ đổi lớn nhất trong 0,2 s của PC1 (features.motion_features) – cú biến đổi mạnh
+
+
+def chon_nguong(diem, la_nga):
+    """B5: ngưỡng trên điểm (window ≥ ngưỡng thì coi là ngã) cho F1 của lớp Ngã cao nhất trên window train."""
+    diem, la_nga = np.asarray(diem, float), np.asarray(la_nga, bool)
+    best, nguong = -1.0, float(np.nanmax(diem)) if len(diem) else np.inf
+    for t in np.unique(np.nanquantile(diem, np.linspace(0.5, 0.999, 200))):
+        du = diem >= t
+        tp = np.sum(du & la_nga)
+        f1 = 2 * tp / max(du.sum() + la_nga.sum(), 1)
+        if f1 > best:
+            best, nguong = f1, float(t)
+    return nguong
+
+
+def diem_nga(df):
+    """B5: điểm ngã của mỗi window = lớn nhất qua các board của cột COT_NGA_NGUONG."""
+    cot = [c for c in df.columns if c.endswith(COT_NGA_NGUONG)]
+    return df[cot].max(axis=1).to_numpy(float)
+
+
 def train_mot(df, cols, y, model_key, seed, xgb=None):
     classes, yy = np.unique(y, return_inverse=True)
     if len(classes) < 2:
@@ -171,7 +202,7 @@ def so_nut(m):
     return sum(e.tree_.node_count for e in getattr(m, "estimators_", []))
 
 
-def mot_luot(d6, da, tests, cols6, colsa, model, seed, gop="chung"):
+def mot_luot(d6, da, tests, cols6, colsa, model, seed, gop="chung", nga_nguong=False):
     """Một lượt GroupKFold: train 3 bộ phân loại trên window của các buổi train → ({buổi test: quan sát}, số nút).
     gop "chung": một bộ mô hình trên cột của mọi RX (cách A, như laptop). "muon": mỗi RX một bộ mô hình chỉ trên cột
     của nó (cách B – mỗi board tự chạy), rồi gộp kết quả trong du_doan."""
@@ -188,10 +219,14 @@ def mot_luot(d6, da, tests, cols6, colsa, model, seed, gop="chung"):
                    *train_mot(da, ca, da["action"].to_numpy(str), model, seed, XGB_DONG_TAC), c6, ca))
     nut = {"board": len(bo), "cot_6s": len(bo[0][6]), "cot_3s": len(bo[0][7]),
            "nut_6s": so_nut(bo[0][0]) + so_nut(bo[0][2]), "nut_3s": so_nut(bo[0][4])}
-    return {r["sid"]: du_doan(r, bo, gop) for r in tests}, nut
+    nguong = None
+    if nga_nguong:                                    # B5: chọn ngưỡng trên window train, chỉ thay quyết định "ngã"
+        nguong = chon_nguong(diem_nga(da), da["action"].to_numpy(str) == "FALL")
+        nut["nguong_nga"] = nguong
+    return {r["sid"]: du_doan(r, bo, gop, nguong) for r in tests}, nut
 
 
-def du_doan(r, bo, gop):
+def du_doan(r, bo, gop, nguong_nga=None):
     """→ danh sách quan sát cho canh_bao: [(t, {muc, p_nhieu, dong_tac, p_nga, tho, ban})]. Nhiều bộ (gộp muộn):
     mức hoạt động, động tác = trung bình xác suất; ngã = board nào thấy cũng được (lấy max P(FALL)); nhiều người = cả
     hai board cùng thấy (lấy min P(≥2)) – theo nguyên tắc an toàn: bỏ sót ngã và tắt nhầm phát hiện ngã đều nguy hiểm."""
@@ -209,6 +244,8 @@ def du_doan(r, bo, gop):
         ca = bo[0][5]
         P = np.mean(Ps, axis=0)
         pf = np.max(Ps, axis=0)[:, list(ca).index("FALL")] if "FALL" in ca else 0 * P[:, 0]
+        if nguong_nga is not None:                    # B5: ngưỡng thay mô hình cho quyết định ngã (0 / 1)
+            pf = (diem_nga(xa) >= nguong_nga).astype(float)
         for t, a, f in zip(xa["t"], ca[P.argmax(1)], pf):
             obs.setdefault(t, {}).update(dong_tac=str(a), p_nga=float(f))   # p_nga: chấm lại theo --tau-nga
     for t, kq in r["tho" if gop == "chung" else "tho_rx"]:
@@ -323,6 +360,8 @@ def bao_cao(kq, info):
          f"Gộp: {info.get('gop', 'chung')} | tầng 0/1 train trên: {info.get('tang0', 'file')}, "
          f"cột {info.get('cot6', 'bai_bao')} | "
          f"mỗi board (lượt cuối): {info.get('moi_board', '-')}",
+         f"RX: {info.get('rx', 'tất cả')} | ngã bằng ngưỡng (B5): {'có' if info.get('nga_nguong') else 'không'} | "
+         f"seed {info.get('seed', 0)}",
          f"Tham số: {info['tham_so']}", ""]
     hd = f"{'Cấu hình':16s} {'Ngã bắt được':>14s} {'Trễ TB/max (s)':>15s} {'Ngã có giãy':>12s} " + \
          " ".join(f"{x:>13s}" for x in LOAI) + f" {'Trùng':>6s}"
@@ -380,6 +419,11 @@ def main():
     ap.add_argument("--cot6", choices=["bai_bao", "g6"], default="g6",
                     help="cột tầng 0/1 (window 6 s): bai_bao = 4 đặc trưng × RSSI + từng sóng mang con (212 cột/board), "
                          "g6 = bộ gọn features.compact6_features (19 cột/board, cần --tang0 da_so/cuoi)")
+    ap.add_argument("--rx", choices=["rx1", "rx2"], help="baseline B3: chỉ dùng một RX (mặc định: mọi RX)")
+    ap.add_argument("--nga-nguong", action="store_true",
+                    help=f"baseline B5: quyết định ngã bằng ngưỡng trên {COT_NGA_NGUONG} (chọn theo F1 trên window train) "
+                         "thay cho xác suất của mô hình; các tầng khác giữ nguyên")
+    ap.add_argument("--ten", default="", help="hậu tố tên thư mục kết quả, vd B1_bai_bao")
     ap.add_argument("--jobs", type=int, default=4, help="số tiến trình (đặc trưng trượt, các lượt train)")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--du-doan", help="file du_doan.joblib của lần chạy trước: chỉ chấm lại, không train")
@@ -390,7 +434,7 @@ def main():
     ts = {k: type(getattr(ThamSo(), k))(v) for k, v in (x.split("=", 1) for x in args.tham_so)}
 
     created = datetime.now().strftime("%Y%m%d_%H%M%S")
-    out = ROOT / "results" / f"{created}_canh_bao"
+    out = ROOT / "results" / f"{created}_canh_bao{'_' + args.ten if args.ten else ''}"
     if args.du_doan:                                  # chấm lại với quy tắc / tham số mới, không train lại
         D, out = joblib.load(args.du_doan), Path(args.du_doan).parent        # ghi đè báo cáo cạnh file dự đoán
     else:
@@ -401,7 +445,8 @@ def main():
         print(f"{len(buoi)} buổi. Tính đặc trưng trượt từ dữ liệu thô ({args.jobs} tiến trình)...", flush=True)
         ctx = multiprocessing.get_context("spawn")     # fork khi tiến trình cha đã có luồng dễ treo (đã gặp)
         with ProcessPoolExecutor(args.jobs, mp_context=ctx) as ex:
-            R = list(ex.map(mot_buoi, *zip(*buoi)))
+            dds, ds = zip(*buoi)
+            R = list(ex.map(mot_buoi, dds, ds, [args.rx] * len(buoi)))
         S6, SA = {r["sid"]: r.pop("f6") for r in R}, {r["sid"]: r.pop("fa") for r in R}
         if args.tang0 != "file":
             S6 = {r["sid"]: nhan_truot(r, args.tang0) for r in R}
@@ -418,7 +463,7 @@ def main():
         obs, cat = {}, lambda S, idx: pd.concat([S[sids[i]] for i in idx], ignore_index=True)
         with ProcessPoolExecutor(min(args.jobs, n_split), mp_context=ctx) as ex:
             jobs = [ex.submit(mot_luot, cat(S6, tr), cat(SA, tr), [R[i] for i in te], cols6, colsa, args.model,
-                              args.seed, args.gop) for tr, te in splits]
+                              args.seed, args.gop, args.nga_nguong) for tr, te in splits]
             for j in jobs:
                 o, nut = j.result()
                 obs.update(o)
@@ -428,7 +473,8 @@ def main():
         D = {"R": R, "obs": obs, "info": {"data": [str(Path(x).resolve()) for x in args.data], "model": args.model,
                                           "cv": f"GroupKFold {n_split} phần theo buổi", "n_cols6": len(cols6),
                                           "n_colsa": len(colsa), "gop": args.gop, "moi_board": nut,
-                                          "tang0": args.tang0, "cot6": args.cot6}}
+                                          "tang0": args.tang0, "cot6": args.cot6, "rx": args.rx or "tất cả",
+                                          "nga_nguong": args.nga_nguong, "seed": args.seed}}
         out.mkdir(parents=True, exist_ok=True)
         joblib.dump(D, out / "du_doan.joblib")
     R, obs = D["R"], D["obs"]
@@ -443,6 +489,8 @@ def main():
     if tau_nga is None:
         bundle = ROOT / "models" / "model_latest_action.joblib"
         tau_nga = TAU_NGA_MUON if muon else joblib.load(bundle).get("fall_nguong") if bundle.exists() else None
+    if D["info"].get("nga_nguong"):                   # B5: p_nga đã là 0 / 1 theo ngưỡng
+        tau_nga = 0.5
     if tau_nga is not None:                           # ngưỡng thấp: bắt thêm ngã, bước xác nhận 10 s lọc bớt báo nhầm
         for o in (o for v in obs.values() for _, o in v if "p_nga" in o):
             o["dong_tac"] = "FALL" if o["p_nga"] >= tau_nga else ("NONE" if o["dong_tac"] == "FALL" else o["dong_tac"])
@@ -465,6 +513,7 @@ def main():
     print(text)
     out.mkdir(parents=True, exist_ok=True)
     (out / "report.txt").write_text(text + "\n", encoding="utf-8")
+    T.ghi_lenh(out)
     (out / "metrics.json").write_text(json.dumps({"info": info, "ket_qua": kq, "canh_bao": chi_tiet}, indent=1,
                                                  ensure_ascii=False, default=float), encoding="utf-8")
     print(f"\nĐã lưu: {out}")
