@@ -246,6 +246,23 @@ def test_bat_dong():
         raise AssertionError(f"tham số sai mà không báo lỗi: {argv}")
 
 
+def test_vi_tri():
+    """ACTIVE:giây>CHỖ: người dừng đúng chỗ đánh dấu rồi ngồi / đứng yên ở đó (thử theo vị trí, QUY_TRINH mục 5)."""
+    items = sim.parse_plan("EMPTY:2,ACTIVE:12>X,SIT_DOWN,STILL:5,STAND_UP,ACTIVE:10>S,STILL:3")
+    _, S, _, spans = sim.timeline(items, 100, np.random.default_rng(1))
+    yen = [(a + b) / 2 for n, a, b in spans if n == "STILL"]
+    for t, cho in zip(yen, "XS"):
+        xy = np.array([S["x"][int(t * 100), 0], S["y"][int(t * 100), 0]])
+        assert np.linalg.norm(xy - sim.VI_TRI[cho]) < 0.2, (cho, xy)
+    assert [n for n, *_ in spans].count("ACTIVE") == 2, "nhãn đoạn vẫn là ACTIVE, không kèm >CHỖ"
+    for bad in ("STILL:3>G", "ACTIVE:5>Z"):
+        try:
+            sim.parse_plan(bad)
+        except SystemExit:
+            continue
+        raise AssertionError(f"kịch bản sai mà không báo lỗi: {bad}")
+
+
 def test_ui():
     import mo_phong_ui as ui
     r = ui.run({"kich_ban": "tu-viet", "plan": "EMPTY:5,ACTIVE:10,+,FALL,DOWN:10@15~", "nguoi_bam": True})
@@ -267,7 +284,7 @@ if __name__ == "__main__":
         for test in (test_file_format, test_motion_vs_empty, test_breathing_peak, test_pipeline, test_batch, test_nhieu):
             test(tmp)
             print("ĐẠT", test.__name__)
-    for test in (test_bad_plan, test_random_plans, test_physics, test_variability, test_down_cu_dong, test_bat_dong,
+    for test in (test_bad_plan, test_random_plans, test_physics, test_variability, test_down_cu_dong, test_bat_dong, test_vi_tri,
                  test_nhip_tho, test_ui):
         test()
         print("ĐẠT", test.__name__)

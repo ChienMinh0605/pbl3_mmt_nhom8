@@ -334,6 +334,10 @@ python danh_gia_canh_bao.py --data ../data/sim2 --folds 5 --jobs 5              
 python danh_gia_canh_bao.py --du-doan ../results/<...>_canh_bao/du_doan.joblib --tau-nga 0.3 --tham-so so_window_nga=1
 ```
 
+Baseline theo `../QUY_TRINH_DANH_GIA.md` (mục 3, lệnh đủ ở mục 10): `--rx rx1` (một RX), `--nga-nguong` (ngã bằng
+ngưỡng thay mô hình), `--gop chung` (gộp sớm), `--cot6 bai_bao` (212 cột của bài gốc); `--ten` đặt hậu tố thư mục kết
+quả. Mỗi lần chạy `train.py` / `danh_gia_canh_bao.py` ghi `lenh.txt` (lệnh + commit) cạnh báo cáo.
+
 Chia theo buổi (GroupKFold), mỗi lượt train mức hoạt động, ≥ 2 người (window 6 s trượt, nhãn lúc cuối window –
 `--tang0 cuoi`), động tác (25 cột `mot`/`mon` mỗi board, XGBoost sâu 5) trên buổi train; buổi test tính đặc trưng
 **trượt từ dữ liệu thô, không dùng nhãn** (như lúc chạy thật; nhịp thở trên lưới thời gian, gói mất = NaN), chạy

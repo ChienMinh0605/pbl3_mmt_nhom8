@@ -295,6 +295,22 @@ def report(rows, per_detail, per_session, info, top_features):
 
 
 # --------------------------------------------------------------------------- chương trình chính
+def ghi_lenh(out):
+    """lenh.txt: lệnh đã chạy + commit – căn cứ để chạy lại đúng kết quả (QUY_TRINH_DANH_GIA.md mục 7)."""
+    import subprocess
+    try:
+        commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, capture_output=True, text=True,
+                                check=True).stdout.strip()
+        ban = subprocess.run(["git", "status", "--porcelain", "laptop"], cwd=ROOT, capture_output=True, text=True,
+                             check=True).stdout.strip()
+        commit += " (laptop/ có thay đổi chưa commit)" if ban else ""
+    except (OSError, subprocess.CalledProcessError):
+        commit = "không đọc được git"
+    lenh = "python " + " ".join(sys.argv)
+    with open(out / "lenh.txt", "a", encoding="utf-8") as f:
+        f.write(f"{datetime.now():%Y-%m-%d %H:%M:%S} | commit {commit}\n{lenh}\n\n")
+
+
 def main():
     ap = argparse.ArgumentParser(description="Train và đánh giá mô hình (có người, mức hoạt động, số người, động tác).")
     ap.add_argument("--target", choices=list(TARGETS), default="label")
@@ -392,6 +408,7 @@ def main():
     res_dir = ROOT / "results" / f"{created}_{args.target}_{args.feature_set}"
     res_dir.mkdir(parents=True, exist_ok=True)
     (res_dir / "report.txt").write_text(text + "\n", encoding="utf-8")
+    ghi_lenh(res_dir)
     metrics = {"info": info, "models": [{k: v for k, v in r.items()} for r in rows], "per_detail": per_detail,
                "per_session": per_session, "top_features": top, "feature_meta": fmeta, **extra}
     (res_dir / "metrics.json").write_text(json.dumps(metrics, indent=2, ensure_ascii=False), encoding="utf-8")

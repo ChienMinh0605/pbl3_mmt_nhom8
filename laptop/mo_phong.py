@@ -23,6 +23,8 @@ Kịch bản (--plan), các mục cách nhau bằng dấu phẩy:
                              không đứng lên được (nhãn vẫn STATE DOWN, thêm NOTE "DOWN cu-dong")
     ĐỘNG_TÁC[:giây]          FALL, SIT_DOWN, STAND_UP, LIE_DOWN, PICK_UP (bỏ trống = ngẫu nhiên trong khoảng ở ACTIONS)
     + hoặc -                 một khách vào / ra (tối đa 2 khách, tổng 3 người)
+    ACTIVE:giây>CHỖ          đi lại rồi dừng đúng ở chỗ đánh dấu (QUY_TRINH_DANH_GIA.md mục 5), để thử theo vị trí:
+                             G giữa khu demo, S sát đường TX–RX1, X góc xa cả hai đường sóng (toạ độ ở VI_TRI)
 Nhãn STATE, ACTION, COUNT, RATE được ghi tự động vào labels.csv như người bấm phím: trễ 0–0,8 giây (trung bình 0,3)
 so với lúc việc xảy ra thật. Thời điểm thật (giây tính từ đầu mô phỏng) ghi trong meta.json → simulator: truth (mọi
 đoạn), down_cu_dong (các đoạn DOWN~), interference (các đợt nhiễu); t0_host = host_time của giây 0 để đổi sang host_time.
@@ -97,6 +99,10 @@ NEIGHBOR_ROOM = (4.3, 6.0, 0.3, 3.2)
 TX = np.array([0.2, 0.2])
 RX = {"RX1": np.array([2.6, 2.0]), "RX2": np.array([2.0, 2.6])}
 CHAIR = np.array([1.3, 1.3])
+# chỗ đánh dấu cho kịch bản theo vị trí (ACTIVE:giây>CHỖ); khoảng cách tới đường TX–RX1 / TX–RX2 ghi bên cạnh
+VI_TRI = {"G": np.array([1.25, 1.25]),   # giữa khu demo, giữa hai đường sóng: ~0,2 m / ~0,2 m
+          "S": np.array([1.4, 1.1]),     # trung điểm đường TX–RX1: 0 m / ~0,4 m
+          "X": np.array([3.5, 0.6])}     # góc xa: ~1,7 m / ~2,4 m
 DOOR = np.array([3.6, 3.2])
 OPERATOR = np.array([3.3, 2.4])         # người bấm phím ngồi cạnh laptop, ngoài khu demo (--nguoi-bam)
 # vật tĩnh (tủ, kệ, bàn): (x, y, z), độ mạnh tán xạ
@@ -137,6 +143,10 @@ def parse_plan(text):
         moving = part.endswith("~")                                            # DOWN~: nằm sau ngã có cử động
         name, _, rest = part.rstrip("~").partition(":")
         name = name.upper()
+        rest, _, cho = rest.partition(">")                                      # ACTIVE:giây>CHỖ
+        cho = cho.strip().upper()
+        if cho and (name != "ACTIVE" or cho not in VI_TRI):
+            sys.exit(f"--plan sai ở '{part}': '>CHỖ' chỉ dùng cho ACTIVE, CHỖ là một trong {', '.join(VI_TRI)}.")
         dur, _, bpm = rest.partition("@")
         try:
             dur = float(dur) if dur else None                                  # động tác: None = ngẫu nhiên
@@ -149,7 +159,7 @@ def parse_plan(text):
             sys.exit(f"--plan sai ở '{part}'. Dạng: TRẠNG_THÁI:giây[@nhịp][~], ĐỘNG_TÁC[:giây], + hoặc -.\n"
                      f"Trạng thái: {', '.join(STATES)}. Động tác: {', '.join(ACTIONS)}. "
                      f"@nhịp (0–60) chỉ dùng cho {', '.join(BREATHING)}; ~ (cử động tại chỗ) chỉ dùng cho DOWN.")
-        items.append((name + "~" * moving, dur, bpm))                          # giữ "DOWN~" để timeline biết
+        items.append((name + "~" * moving + (">" + cho if cho else ""), dur, bpm))   # giữ "DOWN~", "ACTIVE>G" cho timeline
     return items
 
 
@@ -344,6 +354,7 @@ def timeline(items, rate, rng, operator=False):
     guests, open_guest, i = [], [], 0          # khách: [slot, mẫu vào, mẫu ra]
     fail = lambda k, msg: sys.exit(f"--plan mục {k + 1} ('{items[k][0]}'): {msg}")
     for k, ((name, _, bpm), n) in enumerate(zip(items, lens)):
+        name, _, cho = name.partition(">")                                      # ACTIVE>G: dừng ở chỗ đánh dấu
         moving, name = name == "DOWN~", name.rstrip("~")                         # nhãn, đoạn đáp án vẫn là DOWN
         a, sl = i * dt, slice(i, i + n)
         if name == "+":
@@ -377,7 +388,8 @@ def timeline(items, rate, rng, operator=False):
             elif posture != "stand":
                 fail(k, f"đang {posture}, cần STAND_UP trước khi đi lại")
             nxt = next((it[0] for it in items[k + 1:] if it[0] not in ("+", "-")), None)
-            goal = CHAIR if nxt in ("SIT_DOWN", "LIE_DOWN") else DOOR if nxt in ("EMPTY", "NEIGHBOR") else None
+            goal = VI_TRI[cho] if cho else CHAIR if nxt in ("SIT_DOWN", "LIE_DOWN") else \
+                DOOR if nxt in ("EMPTY", "NEIGHBOR") else None
             xy = walk(rng, AREA, n, dt, pos, end=goal)                       # rời phòng: đi ra cửa
             p["x"][:], p["y"][:], p["present"][:] = xy[:, 0], xy[:, 1], True
             posture, pos = "stand", xy[-1].copy()
