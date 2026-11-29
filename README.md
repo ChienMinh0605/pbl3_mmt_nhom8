@@ -18,6 +18,7 @@
 |---|---|---|
 | `Dac_ta_dinh_dang_du_lieu.md` | Đặc tả định dạng dữ liệu giữa các phần (v0.3). **Đọc trước khi code.** | Cả nhóm |
 | `KE_HOACH_NHANH_NGUOI.md` | Bài toán, phần cứng, kiến trúc, nhãn, dữ liệu, đánh giá, lộ trình của nhánh người | Chiến |
+| `QUY_TRINH_DANH_GIA.md` | Chuẩn chung cho mọi thí nghiệm: câu hỏi, dữ liệu, baseline (kèm căn cứ), độ đo, kịch bản thu thật, cách lưu kết quả | Chiến |
 | `DE_XUAT_NHANH_THIET_BI.md` | Đề xuất nhánh thiết bị và cách ghép với nhánh người – **chờ chốt** | Chiến, Phúc |
 | `firmware/` | Firmware TX, RX, sniffer | Tiên, Phúc |
 | `laptop/` | Logger, kiểm tra buổi thu, train, dashboard, mô phỏng (xem `laptop/README.md`) | Chiến |
