@@ -9,10 +9,14 @@ Ví dụ:
     python logger.py --simulate --tag thu --duration 60     # chạy thử, không cần board (giả 2 RX + sniffer)
 
 Phím khi đang thu:
-    Trạng thái: E phòng trống   A (hoặc W) đi lại   S ngồi/nằm yên   D nằm bất động sau ngã   B thở bất thường
-                N người ở phòng bên   P tạm dừng (bỏ đoạn này)
-    Động tác (bấm lúc bắt đầu): F ngã   G ngồi xuống   U đứng dậy   L nằm xuống   C cúi nhặt
-    + / = có người vào   - có người ra   R nhịp thở đáp án (gõ số rồi Enter)   T ghi chú   Q kết thúc
+    Trạng thái: E phòng trống   A (hoặc W) đi lại   S ngồi yên   X đứng yên   D nằm bất động sau ngã
+                B thở bất thường   N người ở phòng bên   P tạm dừng (bỏ đoạn này)
+    Động tác có đếm ngược: F ngã   G ngồi xuống   U đứng dậy   L nằm xuống   C cúi nhặt
+        bấm phím -> CHUẨN BỊ 3 s (đếm 3, 2, 1) -> "BẮT ĐẦU" -> làm động tác, ĐO 3 s -> "XONG". Space/Esc huỷ.
+    + / = có người vào   - có người ra   R nhịp thở đáp án (gõ số rồi Enter)   T ghi chú   Q (hoặc Ctrl+C) kết thúc
+
+Khi kết thúc, buổi thu được cắt thành từng đoạn theo nhãn: <data-dir>/doan/trang_thai/<nhãn>/ và
+<data-dir>/doan/dong_tac/<động tác>/, kèm <data-dir>/doan/danh_sach_doan.csv (xem tach_doan.py). --khong-tach để bỏ.
 """
 import argparse
 import csv
@@ -62,7 +66,8 @@ FILES = {
     "labels": ["host_time", "event", "value"],
 }
 
-from nhan import KEYMAP, PRESENCE  # noqa: E402  (phím ghi nhãn, mục 4.4 của đặc tả)
+from nhan import KEYMAP, MEASURE_S, PREP_S, PRESENCE, TEN, TIMED_ACTIONS  # noqa: E402  (phím ghi nhãn, mục 4.4)
+from tach_doan import tach_doan  # noqa: E402
 
 MAC_RE = re.compile(r"^[0-9a-f]{2}(:[0-9a-f]{2}){5}$")
 HEX_RE = re.compile(r"^[0-9a-fA-F]*$")
@@ -153,6 +158,7 @@ class SessionLogger:
         self.label = None
         self.people = 0
         self.n_labels = 0
+        self.had_state = False      # đã bấm nhãn STATE nào chưa (label bị xoá khi đang làm động tác)
         self.write_meta()
         self.writer = threading.Thread(target=self._write_loop, daemon=True)
         self.writer.start()
@@ -202,12 +208,13 @@ class SessionLogger:
         self.q.put((name, [host_time] + [rec[c] for c in FILES[name][1:]]))
 
     # ---- nhãn từ bàn phím
-    def add_label(self, event, value):
-        t = time.time()
+    def add_label(self, event, value, t=None):
+        t = time.time() if t is None else t     # thu_tu_dong.py ghi động tác ở mốc đã tính trước
         with self.lock:
             self.n_labels += 1
             if event == "STATE":
                 self.label = value
+                self.had_state = True
             elif event == "COUNT":
                 self.people = max(0, self.people + int(value))
         self.q.put(("labels", [t, event, value]))
@@ -476,6 +483,10 @@ def main():
     ap.add_argument("--data-dir", default=str(DEFAULT_DATA_DIR))
     ap.add_argument("--duration", type=float, default=None, help="tự dừng sau số giây này")
     ap.add_argument("--verbose", action="store_true", help="in cả các dòng log khác của ESP32")
+    ap.add_argument("--chuan-bi", type=float, default=PREP_S, help="số giây chuẩn bị trước động tác có đếm ngược")
+    ap.add_argument("--do", type=float, default=MEASURE_S, help="số giây đo động tác có đếm ngược")
+    ap.add_argument("--khong-tach", action="store_true",
+                    help="không cắt đoạn theo nhãn khi kết thúc (chạy sau bằng tach_doan.py)")
     args = ap.parse_args()
 
     if args.list_ports:
@@ -507,28 +518,83 @@ def main():
         sources.append(SerialSource("SNF", args.snf_port, args.baud, log.on_line, stop))
 
     print(f"Buổi thu: {session_id}\nThư mục: {log.dir}")
-    print("Trạng thái: E trống | A/W đi lại | S yên | D nằm sau ngã | B thở bất thường | N phòng bên | P tạm dừng\n"
-          "Động tác:   F ngã | G ngồi xuống | U đứng dậy | L nằm xuống | C cúi nhặt\n"
-          "Khác:       +/- người vào/ra | R nhịp thở đáp án | T ghi chú | Q kết thúc")
+    print("Trạng thái: E trống | A/W đi lại | S ngồi yên | X đứng yên | D nằm sau ngã | B thở bất thường | "
+          "N phòng bên | P tạm dừng\n"
+          f"Động tác:   F ngã | G ngồi xuống | U đứng dậy | L nằm xuống | C cúi nhặt  (chuẩn bị {args.chuan_bi:g} s "
+          f"rồi đo {args.do:g} s; Space/Esc huỷ)\n"
+          "Khác:       +/- người vào/ra | R nhịp thở đáp án | T ghi chú | Q hoặc Ctrl+C kết thúc")
     for s in sources:
         s.start()
 
     start = time.time()
     prev, prev_t = {}, start
+    act = None          # động tác đang đếm ngược: {"v", "phase": "prep"|"do", "t0", "ticks", "t_next"}
+
+    def say(msg, bell=False):
+        sys.stdout.write("\r\033[K" + ("\a" if bell else "") + msg + "\n")
+        sys.stdout.flush()
+
+    def cancel_action(reason):
+        nonlocal act
+        if act:
+            log.add_label("ACTION_CANCEL", act["v"])
+            say(f"✗ Huỷ {TEN[act['v']]} ({reason}). Đoạn này không được lưu. Bấm lại nhãn trạng thái.")
+            act = None
+
+    def step_action(now):
+        """Chuyển pha chuẩn bị -> đo -> xong đúng giờ; gọi ở mỗi vòng lặp."""
+        nonlocal act
+        if not act or now < act["t_next"]:
+            return
+        name = TEN[act["v"]]
+        if act["phase"] == "prep":
+            if act["ticks"]:                            # đếm 3, 2, 1 (giây còn lại tới BẮT ĐẦU)
+                _, k = act["ticks"].pop(0)
+                say(f"   {name}: {k}...")
+                act["t_next"] = act["ticks"][0][0] if act["ticks"] else act["t0"] + args.chuan_bi
+                return
+            log.add_label("ACTION", act["v"])
+            say(f">>> BẮT ĐẦU {name}! Làm ngay, đang đo {args.do:g} s <<<", bell=True)
+            act.update(phase="do", t_next=now + args.do)
+        else:
+            log.add_label("ACTION_END", act["v"])
+            say(f"■ XONG {name}. Đo xong {args.do:g} s. Bấm nhãn trạng thái tiếp theo (vd. D sau khi ngã).",
+                bell=True)
+            act = None
+
     try:
         with Keyboard() as kb:
             if not kb.enabled:
                 print("[i] Không có bàn phím (stdin không phải terminal): không ghi nhãn được.")
             while True:
-                key = kb.get_key(0.2)
+                key = kb.get_key(0.05)
+                step_action(time.time())
                 if key:
                     k = key.lower()
                     if k == "q":
                         break
-                    if k in KEYMAP:
+                    if k in (" ", "\x1b"):
+                        cancel_action("bấm huỷ")
+                    elif k in KEYMAP and KEYMAP[k][0] == "ACTION" and KEYMAP[k][1] in TIMED_ACTIONS:
+                        if act:
+                            say(f"[!] Đang {TEN[act['v']]}: chờ XONG hoặc Space để huỷ rồi bấm lại.")
+                        else:
+                            v = KEYMAP[k][1]
+                            log.add_label("ACTION_PREP", v)
+                            with log.lock:              # trạng thái cũ hết hiệu lực, chờ bấm trạng thái mới
+                                log.label = None
+                            t0 = time.time()
+                            ticks = [(max(t0, t0 + args.chuan_bi - k), k)
+                                     for k in range(math.ceil(args.chuan_bi), 0, -1)]
+                            act = {"v": v, "phase": "prep", "t0": t0, "ticks": ticks,
+                                   "t_next": ticks[0][0] if ticks else t0}
+                            say(f"⏳ CHUẨN BỊ {TEN[v]}: vào vị trí, bắt đầu sau {args.chuan_bi:g} s "
+                                f"(Space/Esc huỷ)", bell=True)
+                            step_action(time.time())
+                    elif k in KEYMAP:
                         ev, val = KEYMAP[k]
                         log.add_label(ev, val)
-                        print(f"\n→ {ev} {val}")
+                        say(f"→ {ev} {val} ({TEN.get(val, val)})")
                     elif k == "t":
                         kb.restore()
                         note = input("\nGhi chú: ").replace(",", ";")
@@ -560,6 +626,7 @@ def main():
     except KeyboardInterrupt:
         pass
     finally:
+        cancel_action("kết thúc buổi thu giữa chừng")
         stop.set()
         for s in sources:
             s.join(timeout=2)
@@ -567,8 +634,13 @@ def main():
         snap = log.snapshot()
         print(f"\n\nĐã lưu {log.dir}")
         print(f"Số dòng: {snap['counts']} | mất theo seq: {snap['lost']} | sai định dạng: {snap['bad']}")
-        if snap["label"] is None:
+        if not log.had_state:
             print("[!] Buổi thu này chưa có nhãn STATE nào.")
+        if not args.khong_tach:
+            try:
+                tach_doan(log.dir, Path(args.data_dir) / "doan")
+            except KeyboardInterrupt:
+                print(f"\n[!] Đã ngắt khi đang cắt đoạn. Dữ liệu gốc vẫn đủ; chạy lại: python tach_doan.py {log.dir}")
 
 
 if __name__ == "__main__":

@@ -3,6 +3,7 @@
 | File | Việc |
 |---|---|
 | `logger.py` | Thu dữ liệu từ các RX và sniffer, ghi nhãn bằng phím (đặc tả v0.3) |
+| `thu_tu_dong.py` | Thu **tự động** cho một người: máy đọc lệnh bằng giọng nói và tự ghi nhãn, không phải bấm phím |
 | `kiem_tra_buoi_thu.py` | Kiểm tra chất lượng một buổi thu: từng RX, độ khớp `rx_seq`, nhãn, động tác |
 | `features.py` | Tiền xử lý + đặc trưng: window 6 s (mục 5) và window động tác 3 s (mục 5.2) |
 | `train.py` | Train và đánh giá: có người, mức hoạt động, số người, động tác; so 1 RX với 2 RX |
@@ -66,18 +67,22 @@ Dữ liệu giả đúng định dạng v0.3: 2 RX nhận cùng gói (cùng `rx_
    |---|---|
    | `E` | Phòng trống |
    | `A` hoặc `W` | Người được giám sát đi lại, sinh hoạt |
-   | `S` | Ngồi / đứng / nằm yên, thở bình thường |
+   | `S` | Ngồi yên, thở bình thường (`STILL_SIT`) |
+   | `X` | Đứng yên, thở bình thường (`STILL_STAND`) |
    | `D` | Nằm bất động sau ngã – bấm ngay sau `F` |
    | `B` | Thở bất thường (nhanh, chậm, nín thở theo kịch bản) |
    | `N` | Phòng trống, có người ở phòng bên |
    | `P` | Tạm dừng (đoạn này bị bỏ khi train) |
-   | `F` / `G` / `U` / `L` / `C` | **Động tác** (bấm lúc bắt đầu): ngã / ngồi xuống / đứng dậy / nằm xuống / cúi nhặt |
+   | `F` / `G` / `U` / `L` / `C` | **Động tác có đếm ngược**: ngã / ngồi xuống / đứng dậy / nằm xuống / cúi nhặt. Bấm → chuẩn bị 3 s (đếm 3, 2, 1) → tín hiệu **BẮT ĐẦU** → làm động tác, đo 3 s → **XONG**. `Space`/`Esc` huỷ |
    | `+` hoặc `=` / `-` | Có người vào / ra (gồm cả khách) – số người trong phòng |
    | `R` | Nhịp thở đáp án theo máy đếm nhịp (gõ số rồi Enter, 0 = nín thở) |
    | `T` | Ghi chú (gõ xong bấm Enter) |
-   | `Q` | Kết thúc |
+   | `Q` hoặc `Ctrl+C` | Kết thúc, rồi tự cắt đoạn theo nhãn vào `<data-dir>/doan/` (xem `tach_doan.py`) |
 
-   **Bấm nhãn ngay khi bắt đầu**, và bấm lại mỗi khi tình huống thay đổi. Bộ nhãn định nghĩa ở `nhan.py`,
+   **Bấm nhãn ngay khi bắt đầu**, và bấm lại mỗi khi tình huống thay đổi. Bấm phím động tác có đếm ngược là kết
+   thúc trạng thái đang có: sau **XONG** bấm ngay trạng thái mới (vd. `D` sau ngã, `S` sau ngồi xuống, `X` sau
+   đứng dậy); khoảng từ lúc bấm động tác tới lúc đó không thuộc đoạn trạng thái nào. Số giây chuẩn bị / đo đổi
+   bằng `--chuan-bi` / `--do`. Bộ nhãn định nghĩa ở `nhan.py`,
    ý nghĩa và cách thu dữ liệu ngã an toàn xem `../KE_HOACH_NHANH_NGUOI.md`.
 
 ## Dòng trạng thái
@@ -89,6 +94,29 @@ Dữ liệu giả đúng định dạng v0.3: 2 RX nhận cùng gói (cùng `rx_
 - `CSI .../s`: tổng của mọi RX (2 RX → gần 200). `RX a/b/s`: số gói mỗi RX nhận trong giây qua, phải gần 100.
 - `mất`: số dòng bị mất (dựa trên `seq`). `drop`: số bản ghi mất ngay trên từng RX vì queue đầy.
 - `sai`: số dòng sai định dạng. Khác 0 thì chạy lại với `--verbose` để xem dòng nào sai.
+
+## Thu tự động một người: `thu_tu_dong.py`
+
+Một người vừa diễn vừa bấm phím thì nhãn trễ và tay bấm làm nhiễu đoạn yên. `thu_tu_dong.py` đọc kịch bản bằng giọng
+nói (espeak-ng tiếng Việt: `sudo apt install espeak-ng`), tự ghi `STATE` / `ACTION` / `COUNT` / `NOTE`, dùng chung
+`SessionLogger` nên buổi thu giống hệt buổi của `logger.py`.
+
+```bash
+python thu_tu_dong.py --thu-giong                 # nghe thử
+python thu_tu_dong.py --in-ke-hoach               # các bước và thời lượng (mặc định ~35 phút)
+python thu_tu_dong.py --rx-port /dev/ttyACM0 --tag d4-b1 --data-dir ../data/d4_1rx --room "..." --distance 3 --channel 6
+```
+
+- `E` / `A` / `S`: mỗi lần một trạng thái dài (mặc định 180 s), máy báo bắt đầu và xong.
+- Động tác: "Ba – Hai – Một – <lệnh>", nhãn `ACTION` ghi ở lúc đọc lệnh + `--tre-phan-ung` (0,5 s), dành 4 s. Trước và
+  sau động tác luôn là trạng thái thật (STILL / ACTIVE / DOWN), không phải PAUSE, vì window động tác rơi vào PAUSE bị bỏ.
+  Ngồi xuống và nằm xuống kèm luôn một lần đứng dậy (`STAND_UP` từ ghế và từ nệm).
+- **Ngã: 4 s động tác `FALL` rồi `DOWN` 20 s** (`--nam-sau-nga`, tối thiểu 10 s): ngã rồi đứng dậy trong 10 s bị
+  `danh_gia_canh_bao.py` coi là tự đứng dậy, không tính. Ba kiểu lần lượt: từ tư thế đứng, đang đi, từ ghế; `Fg` thêm
+  giãy (NOTE `giay`).
+- Ghi `COUNT +1` lúc đầu buổi và `-1` / `+1` quanh đoạn trống: `features.action_windows` chỉ lấy window có đúng 1 người,
+  tầng đếm người cũng cần cột này.
+- Space: tạm dừng, làm lại lần đang dở. Q: kết thúc. Chấm bằng `danh_gia_canh_bao.py` thì dùng `--nhan tre_bam_s=0`.
 
 ## Kiểm tra buổi thu: `kiem_tra_buoi_thu.py`
 
