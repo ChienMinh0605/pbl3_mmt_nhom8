@@ -1,5 +1,8 @@
 # `CausalWiHAR` — Hệ thống nhận diện hành động & té ngã nhân quả từ WiFi CSI
 
+**Tên bài báo chính thức:** *CausalWiHAR: Hệ thống nhận dạng hành động và phát hiện té ngã nhân quả theo thời gian thực từ Wi-Fi CSI trên vi điều khiển ESP32-S3*  
+*(EN: CausalWiHAR: A Real-Time Causal Posture-Aware System for Wi-Fi CSI Human Activity and Fall Recognition on ESP32-S3)*
+
 Thư mục này tổng hợp đầy đủ tài liệu, bộ hình chuẩn IEEE, mã nguồn & log đánh giá các baseline, cùng script thực nghiệm chính của hệ thống **`CausalWiHAR`** (đã triển khai thời gian thực trên **ESP32-S3 N16R8**).
 
 ## 1. Cấu trúc thư mục

@@ -1,39 +1,93 @@
-# pbl3_mmt_nhom8
+# CausalWiHAR
 
-Đề tài: Sử dụng sóng WiFi để phát hiện người và thiết bị (PBL3 Mạng máy tính – Nhóm 8).
+**CausalWiHAR: Hệ thống nhận dạng hành động và phát hiện té ngã nhân quả theo thời gian thực từ Wi-Fi CSI trên vi điều khiển ESP32-S3**  
+*(CausalWiHAR: A Real-Time Causal Posture-Aware System for Wi-Fi CSI Human Activity and Fall Recognition on ESP32-S3)*
 
-**Bài toán:** giám sát an toàn cho người ở nhà một mình, không camera, không thiết bị đeo. Có 1 người: nhận dạng
-động tác và **phát hiện té ngã** nhân quả thời gian thực từ WiFi CSI (**`CausalWiHAR`** trên ESP32-S3). Tổng quan
-kết quả, thuật toán và bộ 6 hình IEEE: [`causalwihar/README.md`](causalwihar/README.md).
+> Đồ án **PBL3 Mạng máy tính — Nhóm 8**, lớp `23KTMT2`, Khoa Điện tử và Trí tuệ nhân tạo, Trường Đại học Bách khoa – Đại học Đà Nẵng.
 
-- **Người:** 1 ESP32-C3 (TX) phát ESP-NOW broadcast, 2 ESP32-S3 (RX1, RX2) thu CSI, cắm USB vào laptop → có người
-  → đếm người → động tác / ngã / nhịp thở.
-- **Thiết bị:** ESP32-C3 sniffer nghe tiêu đề khung Wi‑Fi trên mạng nhà → thiết bị trong nhà có đang được dùng, kênh
-  CSI có sạch không, trong nhà còn ai → giảm báo động giả và chọn người nhận cảnh báo. Đề xuất (chờ chốt):
-  [`DE_XUAT_NHANH_THIET_BI.md`](DE_XUAT_NHANH_THIET_BI.md).
+---
 
-## Cấu trúc
+## 1. Tổng quan hệ thống
 
-| Thư mục / file | Nội dung | Phụ trách |
-|---|---|---|
-| **`causalwihar/`** | **Hệ thống đề xuất chính `CausalWiHAR`:** tài liệu ([`KET_QUA.md`](causalwihar/docs/KET_QUA.md), [`THUAT_TOAN_CAUSALWIHAR.md`](causalwihar/docs/THUAT_TOAN_CAUSALWIHAR.md), [`BAN_GIAO.md`](causalwihar/docs/BAN_GIAO.md)), bộ 6 hình IEEE ([`CausalWiHAR_Figures.pptx`](causalwihar/figures/CausalWiHAR_Figures.pptx)), code & log baseline `B1–B4` và thực nghiệm chính | Chiến, Phúc |
-| **`firmware/causalwihar_s3/`** | Firmware C thuần triển khai `CausalWiHAR` thời gian thực trên ESP32-S3 N16R8 (`v1.1`, FP32/INT8) + dashboard local theo dõi trực tiếp | Chiến |
-| `Dac_ta_dinh_dang_du_lieu.md` | Đặc tả định dạng dữ liệu giữa các phần (v0.3). **Đọc trước khi code.** | Cả nhóm |
-| `DE_XUAT_NHANH_THIET_BI.md` | Đề xuất nhánh thiết bị và cách ghép với nhánh người – **chờ chốt** | Chiến, Phúc |
-| `firmware/` | Firmware TX (`ESP32-C3`), RX (`ESP32-S3`) thu CSI và `causalwihar_s3/` suy luận trên thiết bị | Tiên, Phúc, Chiến |
-| `laptop/` | Logger, kiểm tra buổi thu, train, dashboard, mô phỏng (xem `laptop/README.md`) | Chiến |
-| `tai_lieu/`, `luu_tru/` | Bài báo tham khảo, tài liệu theo hướng cũ – chỉ để trên máy, **không đưa lên Git** | |
-| `data/`, `models/`, `results/` | Dữ liệu thu, dữ liệu công khai (`data/public/`), mô hình, kết quả train – **không đưa lên Git** | |
+**`CausalWiHAR`** là hệ thống giám sát hành động và phát hiện té ngã **không camera, không thiết bị đeo**, khai thác trực tiếp thông tin trạng thái kênh Wi-Fi (**CSI**) giữa một nút phát **ESP32-C3** và một nút thu **ESP32-S3 N16R8** (`2,4 GHz`, `20 MHz`, `52` sóng mang LLTF, `100 Hz`, khoảng cách TX–RX **`4,0 m`**).
 
-`laptop/logger_config.json` chứa `salt` băm MAC: cả nhóm dùng chung, gửi riêng cho nhau, không commit.
+Hệ thống chạy hoàn toàn **nhân quả có giới hạn** (*bounded lookahead*) trên **dòng tín hiệu liên tục** với 6 lớp đầu ra (`K6`): `FALL`, `LIE_DOWN`, `DOWN`, `WALK`, `EMPTY`, `KHAC`:
 
-Code trong `laptop/` đã theo đặc tả **v0.3** (logger nhiều RX, kiểm tra buổi thu, `features.py`, train, dashboard).
-
-## Bắt đầu nhanh
-
-```bash
-cd laptop
-python3 -m venv ~/.venvs/pbl3 && ~/.venvs/pbl3/bin/pip install -r requirements.txt
-source ~/.venvs/pbl3/bin/activate
-python logger.py --simulate --tag thu --duration 60   # thử khi chưa có board
+```text
+Wi-Fi CSI (52 LLTF @ 100 Hz, cửa sổ 9 s, bước trượt 0,5 s)
+   │
+   ▼
+SI-CSI (34×36, bất biến thang đo biên độ)
+   │
+   ▼
+[Khối 1] CD-CNN + Causal AdaBN (104,4 KB/seed)  ──▶ xác suất 10 lớp chi tiết (CL10)
+   │
+   ▼
+[Khối 2] PTCM (0,8 KB)                           ──▶ phân tách LIE_DOWN vs SIT_DOWN
+   │
+   ▼
+[Khối 3] BD-TCN (51,3 KB/seed, RF = 63 s, d = 10 s) ──▶ làm mượt chuỗi thời gian (46 kênh nhân quả)
+   │
+   ▼
+Gộp xác suất CL10 → K6 (argmax trực tiếp)
 ```
+
+---
+
+## 2. Kết quả chính (`CausalWiHAR-Ens5`, `K = 5`, `d = 10 s`)
+
+| Giao thức đánh giá | `Macro-F1` | `FALL` F1 | `LIE_DOWN` F1 | `D→E` | Báo nhầm ngã (`/h`) |
+|---|---:|---:|---:|---:|---:|
+| **`LOSO Room-A`** *(18 buổi, cùng phòng)* | **`0,935`** | `0,943` | `0,879` | `0,0%` | `1,0/h` |
+| **`Cross-Location`** *(`Loc-A1 On-LOS ↔ Loc-A2 Off-LOS 1 m`)* | **`0,864`** | `0,875` | `0,657` | `0,2%` | `3,5/h` |
+| **`Test-A Holdout`** *(5 buổi độc lập, chấm 1 lần)* | **`0,914`** | **`0,937`** *(38/40, P=0,993)* | **`0,888`** | **`0,0%`** *(0/3.502)* | **`0,4/h`** |
+| **`Room-B Cross-Room`** *(13 buổi, zero-shot chéo phòng)* | `0,431` *(Frozen BN: **`0,510`**)* | `0,547` *(Frozen BN: `0,590`)* | `0,140` | `0,4%` | `13,2/h` |
+
+**Hiệu năng thực tế trên ESP32-S3 N16R8 (`240 MHz`):**
+- **Dung lượng Flash:** `156,5 KB` (`-Single FP32`) · `779,2 KB` (`-Ens5 FP32`) · **`252,4 KB` (`-Ens5 INT8`, giảm `3,17×`)**.
+- **Độ trễ suy luận:** **`146,9–198,7 ms/hop`** (`< 40%` ngân sách thời gian thực `500 ms`); thử nghiệm live `TX↔RX` 114 s đạt TB **`191,3 ms/hop`**, **`qdrop = 0`**.
+- **Nhân quả:** kiểm định tự động đạt **`max|diff| = 0.0`** tại `d = 0 / 6 / 10 s`.
+
+Chi tiết số liệu, bảng so sánh baseline `B1–B4` và phân tích thành phần: [`causalwihar/docs/KET_QUA.md`](causalwihar/docs/KET_QUA.md).
+
+---
+
+## 3. Cấu trúc kho mã nguồn
+
+| Thư mục / tài liệu | Nội dung chính |
+|---|---|
+| [`causalwihar/`](causalwihar/) | Tài liệu kỹ thuật (`docs/`), bộ 6 hình chuẩn IEEE (`figures/`), mã nguồn & log baseline `B1–B4` (`baselines/`) và thực nghiệm chính (`experiments/`) |
+| [`firmware/`](firmware/) | Firmware ESP32-C3 phát (`tx/`), ESP32-S3 thu CSI (`rx/`) và engine suy luận `CausalWiHAR` thời gian thực + dashboard local (`causalwihar_s3/`) |
+| [`bao_cao/`](bao_cao/) | Bài báo cuối kỳ định dạng IEEE (`bai_bao/main.tex`) |
+| [`laptop/`](laptop/) | Bộ công cụ thu thập dữ liệu, xử lý đặc trưng và tiện ích dùng chung |
+| [`Dac_ta_dinh_dang_du_lieu.md`](Dac_ta_dinh_dang_du_lieu.md) | Đặc tả định dạng dữ liệu chuẩn giữa phần cứng và pipeline xử lý |
+
+*(Dữ liệu thô CSI, file `.pkl`, trọng số mô hình `.pt`/`.bin`, thư mục `build/` và tài liệu tham khảo có bản quyền được loại trừ qua `.gitignore`.)*
+
+---
+
+## 4. Bắt đầu nhanh
+
+- **Xem kết quả & thuật toán:** mở [`causalwihar/README.md`](causalwihar/README.md), [`causalwihar/docs/KET_QUA.md`](causalwihar/docs/KET_QUA.md) và [`causalwihar/docs/THUAT_TOAN_CAUSALWIHAR.md`](causalwihar/docs/THUAT_TOAN_CAUSALWIHAR.md).
+- **Xem / chỉnh sửa bộ 6 hình IEEE:** mở [`causalwihar/figures/CausalWiHAR_Figures.pptx`](causalwihar/figures/CausalWiHAR_Figures.pptx) (PowerPoint vector gốc cho `Fig. 1–2`) hoặc [`causalwihar/figures/CausalWiHAR_Figures.pdf`](causalwihar/figures/CausalWiHAR_Figures.pdf).
+- **Kiểm tra nhanh C engine trên máy tính (không cần board):**
+  ```bash
+  gcc -O2 -Wall -Wextra -Werror \
+    -Ifirmware/causalwihar_s3/main \
+    firmware/causalwihar_s3/main/cw_dsp.c \
+    firmware/causalwihar_s3/main/cw_model.c \
+    firmware/causalwihar_s3/main/cw_bench.c \
+    firmware/causalwihar_s3/host/test_host.c \
+    -lm -o /tmp/cw_test && /tmp/cw_test
+  ```
+- **Chạy dashboard theo dõi trực tiếp với ESP32-S3:** xem hướng dẫn trong [`firmware/causalwihar_s3/README.md`](firmware/causalwihar_s3/README.md).
+
+---
+
+## 5. Phân công thành viên
+
+| Họ và tên | Phụ trách |
+|---|---|
+| **Lê Minh Chiến**<br>*(Leader)* | Định hướng đề tài và điều phối tiến độ chung; thiết kế kiến trúc và thuật toán **`CausalWiHAR`**; xây dựng pipeline huấn luyện, đánh giá và đối chứng baseline; phát triển firmware suy luận thời gian thực trên **ESP32-S3**, dashboard trực quan; tổng hợp kết quả và biên tập chính bài báo cuối kỳ |
+| **Nguyễn Quang Phúc** | Thiết kế kịch bản thực nghiệm và thu thập bộ dữ liệu Wi-Fi CSI (`Room-A`, `Test-A`); kiểm tra chất lượng và gán nhãn dữ liệu; phối hợp kiểm thử phần cứng `TX–RX` và hỗ trợ hoàn thiện bài báo |
+| **Nguyễn Thị Hà Tiên** | Triển khai và kiểm thử firmware thu/phát CSI trên **ESP32-C3 / ESP32-S3**; chuẩn bị môi trường đo thực nghiệm, kiểm tra độ ổn định liên kết không dây; hỗ trợ tài liệu kỹ thuật và bài báo cuối kỳ |

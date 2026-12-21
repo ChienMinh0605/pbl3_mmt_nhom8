@@ -1,5 +1,8 @@
 # Kết quả thực nghiệm — Hệ thống **`CausalWiHAR`**
 
+> **Tên bài báo chính thức:** *CausalWiHAR: Hệ thống nhận dạng hành động và phát hiện té ngã nhân quả theo thời gian thực từ Wi-Fi CSI trên vi điều khiển ESP32-S3*  
+> *(EN: CausalWiHAR: A Real-Time Causal Posture-Aware System for Wi-Fi CSI Human Activity and Fall Recognition on ESP32-S3)*
+
 ## 1. Bài toán và bộ dữ liệu
 - **Thiết lập phần cứng:** 1 bộ phát ESP32-C3 + 1 bộ thu ESP32-S3 (`2,4 GHz`, `20 MHz`, `52` sóng mang LLTF, `100 Hz`), khoảng cách TX–RX **`4,0 m`**.
 - **Bộ dữ liệu chính `Room-A` (18 buổi, cùng thực hiện trên nệm):**
