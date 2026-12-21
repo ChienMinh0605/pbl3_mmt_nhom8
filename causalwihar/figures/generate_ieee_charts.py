@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate 4 authentic IEEE Transactions-style data figures for CausalWiHAR.
+"""Generate 3 authentic IEEE Transactions-style data figures for CausalWiHAR.
 
 Style modeled directly on IEEE TMC / ToN / TWC publications:
   - Serif typography (DejaVu Serif + STIX math), pure black text
@@ -8,6 +8,9 @@ Style modeled directly on IEEE TMC / ToN / TWC publications:
   - No top chart titles; subfigure labels (a), (b) placed below panels
   - Rectangular black-bordered legend boxes; plain text delta annotations
   - Outputs: 300-DPI PNG + vector PDF (pdf.fonttype = 42)
+    * fig3_ablation_study.{png,pdf}
+    * fig4_confusion_matrix_testA.{png,pdf}
+    * fig5_esp32s3_tradeoff_latency.{png,pdf}
 """
 
 from pathlib import Path
@@ -87,118 +90,9 @@ def style_ieee_ax(ax, y_grid=True, x_grid=False):
 
 
 # ---------------------------------------------------------------------------
-# Fig. 3 — Baseline Comparison (B1–B4 vs CausalWiHAR-Ens5)
+# Fig. 3 — Ablation Study (A1 -> A2 -> A3 -> CausalWiHAR-Ens5)
 # ---------------------------------------------------------------------------
 def make_fig3():
-    splits = [
-        "LOSO Room-A\n(18 sessions)",
-        "Cross-Location\n(Loc-A1 ↔ Loc-A2)",
-        "Test-A Holdout\n(5 sessions)",
-        "Room-B\n(Cross-Room, 13 sess.)",
-    ]
-    series = [
-        ("B1: RT-Fall (SVM)",         [0.464, 0.444, 0.456, 0.319], "white",    "///"),
-        ("B2: SenseFi ResNet1D",      [0.591, 0.500, 0.572, 0.331], GRAY_LIGHT, ""),
-        ("B4a: Global MK-MMD",        [np.nan, 0.545, np.nan, 0.281], GRAY_MID, "..."),
-        ("B4b: KNN-MMD (1-shot)",     [np.nan, 0.491, np.nan, 0.336], GRAY_DARK,""),
-        ("B3: Causal CNN-GRU*",       [0.904, 0.814, 0.912, 0.473], OCHRE,      "\\\\\\"),
-        ("CausalWiHAR-Ens5 (Ours)",   [0.935, 0.864, 0.914, 0.431], BLUE,       ""),
-    ]
-
-    fig, ax = plt.subplots(figsize=(8.8, 4.15))
-    style_ieee_ax(ax, y_grid=True, x_grid=False)
-
-    x_centers = np.arange(len(splits))
-    bar_w = 0.128
-    gap = 0.012
-
-    for i, (label, vals, color, hatch) in enumerate(series):
-        for j, v in enumerate(vals):
-            if np.isnan(v):
-                continue
-            present_idx = [k for k, (_, svals, _, _) in enumerate(series) if not np.isnan(svals[j])]
-            pos = present_idx.index(i)
-            n_present = len(present_idx)
-            offset = (pos - (n_present - 1) / 2.0) * (bar_w + gap)
-            xpos = x_centers[j] + offset
-            ax.bar(
-                xpos, v, width=bar_w, color=color, edgecolor=BLACK, linewidth=0.65,
-                hatch=hatch if hatch else None,
-                label=label if j == (1 if "B4" in label else 0) else None,
-                zorder=3,
-            )
-            if j == 3 and "CausalWiHAR" in label:
-                ax.text(
-                    xpos, v - 0.025, f"{v:.3f}",
-                    ha="center", va="top", fontsize=6.7, fontweight="bold",
-                    color="white", rotation=90, zorder=5,
-                )
-            else:
-                ax.text(
-                    xpos, v + 0.014, f"{v:.3f}",
-                    ha="center", va="bottom", fontsize=6.6,
-                    fontweight="bold" if "CausalWiHAR" in label else "normal",
-                    color=BLACK, rotation=90,
-                )
-
-    # Room-B Frozen BN (A2) marker — clean IEEE diamond + thin black arrow
-    rb_j = 3
-    cw_xpos = x_centers[rb_j] + (5 - 2.5) * (bar_w + gap)
-    ax.plot([cw_xpos, cw_xpos], [0.431, 0.510], linestyle=":", linewidth=0.95, color=BLACK, zorder=4)
-    ax.scatter(
-        [cw_xpos], [0.510], marker="D", s=34, facecolor="white", edgecolor=GREEN,
-        linewidth=1.5, zorder=5, label="Frozen BN (A2, Room-B)",
-    )
-    ax.annotate(
-        "Frozen BN (A2): 0.510",
-        xy=(cw_xpos, 0.518), xytext=(cw_xpos - 0.28, 0.675),
-        ha="center", va="bottom", fontsize=7.5, color=BLACK,
-        arrowprops=dict(arrowstyle="->", color=BLACK, lw=0.75, shrinkA=1, shrinkB=4),
-        zorder=6,
-    )
-
-    ax.set_xticks(x_centers)
-    ax.set_xticklabels(splits, fontsize=8.7)
-    ax.set_ylabel("Macro-F1 Score (6-Class Stream)")
-    ax.set_ylim(0.0, 1.09)
-    ax.set_yticks(np.arange(0.0, 1.01, 0.2))
-    ax.set_xlim(-0.52, 3.52)
-    ax.tick_params(axis="x", top=False)
-
-    # Ordered rectangular IEEE legend
-    handles, labels = ax.get_legend_handles_labels()
-    order_map = {lbl: idx for idx, lbl in enumerate(labels)}
-    desired = [
-        "B1: RT-Fall (SVM)",
-        "B2: SenseFi ResNet1D",
-        "B4a: Global MK-MMD",
-        "B4b: KNN-MMD (1-shot)",
-        "B3: Causal CNN-GRU*",
-        "CausalWiHAR-Ens5 (Ours)",
-        "Frozen BN (A2, Room-B)",
-    ]
-    h_ord = [handles[order_map[d]] for d in desired if d in order_map]
-    l_ord = [d for d in desired if d in order_map]
-    ax.legend(
-        h_ord, l_ord, loc="upper center", bbox_to_anchor=(0.5, 1.18),
-        ncol=4, frameon=True, fancybox=False, edgecolor=TEXT_SUB,
-        facecolor="white", framealpha=1.0, fontsize=7.6,
-        handlelength=1.8, columnspacing=1.2, borderpad=0.45,
-    ).get_frame().set_linewidth(0.6)
-
-    fig.text(
-        0.09, -0.025,
-        "*B3 LOSO Room-A uses K = 3 seeds (other B3 splits and CausalWiHAR-Ens5 use K = 5, d = 10 s). "
-        "B4a/B4b are cross-domain UDA baselines.",
-        fontsize=7.3, color=TEXT_SUB, style="italic",
-    )
-    save_fig(fig, "fig3_baseline_comparison")
-
-
-# ---------------------------------------------------------------------------
-# Fig. 4 — Ablation Study (A1 -> A2 -> A3 -> CausalWiHAR-Ens5)
-# ---------------------------------------------------------------------------
-def make_fig4():
     configs = [
         "A1\n(CD-CNN only)",
         "A2\n(Frozen BN)",
@@ -296,13 +190,13 @@ def make_fig4():
         handlelength=1.8, columnspacing=1.8, borderpad=0.4,
     )
     leg.get_frame().set_linewidth(0.6)
-    save_fig(fig, "fig4_ablation_study")
+    save_fig(fig, "fig3_ablation_study")
 
 
 # ---------------------------------------------------------------------------
-# Fig. 5 — Normalized Confusion Matrix on Test-A (KNN-MMD Fig. 4a IEEE style)
+# Fig. 4 — Normalized Confusion Matrix on Test-A (KNN-MMD Fig. 4a IEEE style)
 # ---------------------------------------------------------------------------
-def make_fig5():
+def make_fig4():
     classes = ["FALL", "LIE_DOWN", "DOWN", "WALK", "EMPTY", "KHAC"]
     cm = np.array([
         [142,  18,    0,    0,    0,    0],  # FALL (160)
@@ -374,13 +268,13 @@ def make_fig5():
     cbar.outline.set_edgecolor(BLACK)
     cbar.outline.set_linewidth(0.65)
 
-    save_fig(fig, "fig5_confusion_matrix_testA")
+    save_fig(fig, "fig4_confusion_matrix_testA")
 
 
 # ---------------------------------------------------------------------------
-# Fig. 6 — Model Footprint Pareto vs Measured ESP32-S3 Real-Time Latency
+# Fig. 5 — Model Footprint Pareto vs Measured ESP32-S3 Real-Time Latency
 # ---------------------------------------------------------------------------
-def make_fig6():
+def make_fig5():
     fig, (ax1, ax2) = plt.subplots(
         1, 2, figsize=(9.85, 4.15), gridspec_kw={"width_ratios": [1.08, 1.0]}
     )
@@ -536,11 +430,10 @@ def make_fig6():
     )
     leg.get_frame().set_linewidth(0.6)
 
-    save_fig(fig, "fig6_esp32s3_tradeoff_latency")
+    save_fig(fig, "fig5_esp32s3_tradeoff_latency")
 
 
 if __name__ == "__main__":
     make_fig3()
     make_fig4()
     make_fig5()
-    make_fig6()
