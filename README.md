@@ -58,7 +58,6 @@ Chi tiết số liệu, bảng so sánh baseline `B1–B4` và phân tích thàn
 |---|---|
 | [`causalwihar/`](causalwihar/) | Tài liệu kỹ thuật (`docs/`), bộ 6 hình chuẩn IEEE (`figures/`), mã nguồn & log baseline `B1–B4` (`baselines/`) và thực nghiệm chính (`experiments/`) |
 | [`firmware/`](firmware/) | Firmware ESP32-C3 phát (`tx/`), ESP32-S3 thu CSI (`rx/`) và engine suy luận `CausalWiHAR` thời gian thực + dashboard local (`causalwihar_s3/`) |
-| [`bao_cao/`](bao_cao/) | Bài báo cuối kỳ định dạng IEEE (`bai_bao/main.tex`) |
 | [`laptop/`](laptop/) | Bộ công cụ thu thập dữ liệu, xử lý đặc trưng và tiện ích dùng chung |
 | [`Dac_ta_dinh_dang_du_lieu.md`](Dac_ta_dinh_dang_du_lieu.md) | Đặc tả định dạng dữ liệu chuẩn giữa phần cứng và pipeline xử lý |
 
