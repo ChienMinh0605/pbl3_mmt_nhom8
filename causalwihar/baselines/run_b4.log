@@ -1,0 +1,21 @@
+=== B4: Global MK-MMD (0-shot) & KNN-MMD (1-shot trans.) (68006 params ≈ 265.6 KB FP32) ===
+  B4a MK-MMD(0s) | Cross-Loc           | FALL 0.385 LIE_ 0.334 DOWN 0.462 WALK 0.938 EMPT 0.356 KHAC 0.794 | mac 0.545 | D->E 25.0% | EMP(c) 0.355 | FALL 68/144 nhầm 101 (13.1/h)
+    PR B4a MK-MMD(0s) | Cross-Loc        : FALL P=0.438 R=0.344 F=0.385 | LIE P=0.421 R=0.277 F=0.334
+  B4b KNN-MMD(1s) | Cross-Loc          | FALL 0.288 LIE_ 0.258 DOWN 0.421 WALK 0.915 EMPT 0.316 KHAC 0.748 | mac 0.491 | D->E 25.0% | EMP(c) 0.327 | FALL 73/142 nhầm 300 (39.0/h)
+    PR B4b KNN-MMD(1s) | Cross-Loc       : FALL P=0.234 R=0.375 F=0.288 | LIE P=0.208 R=0.338 F=0.258
+  [CPU] Tctl = 61.1°C
+  [CPU] Tctl = 61.1°C
+  B4a MK-MMD(0s) | Room-B (13s)        | FALL 0.142 LIE_ 0.033 DOWN 0.316 WALK 0.613 EMPT 0.148 KHAC 0.431 | mac 0.281 | D->E 11.4% | EMP(c) 0.128 | FALL 21/78 nhầm 265 (50.5/h)
+    PR B4a MK-MMD(0s) | Room-B (13s)     : FALL P=0.109 R=0.205 F=0.142 | LIE P=0.039 R=0.028 F=0.033
+  B4b KNN-MMD(1s) | Room-B (13s)       | FALL 0.218 LIE_ 0.053 DOWN 0.410 WALK 0.607 EMPT 0.327 KHAC 0.400 | mac 0.336 | D->E 18.5% | EMP(c) 0.293 | FALL 49/77 nhầm 274 (52.3/h)
+    PR B4b KNN-MMD(1s) | Room-B (13s)    : FALL P=0.144 R=0.445 F=0.218 | LIE P=0.133 R=0.034 F=0.053
+  [CM] B4b KNN-MMD(1s) | Room-B (13s):
+    TRUE\PRED   FALL  LIE_D   DOWN   WALK  EMPTY   KHAC
+    FALL         137      6     12     61      0     92
+    LIE_DOWN      39     13     10    174      0    152
+    DOWN          12      0   2648    348   1256   2530
+    WALK         512     12    590   8776     45   6399
+    EMPTY          0      0   1354      2    967    773
+    KHAC         249     67   1505   3235    558   5183
+Saved -> /mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/baselines/results_b4_mmd.pkl
+[B4 DONE] 460.0s

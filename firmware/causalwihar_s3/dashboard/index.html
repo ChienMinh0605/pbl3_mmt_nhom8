@@ -1,0 +1,1260 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>CausalWiHAR — Giám sát hoạt động</title>
+<style>
+  :root {
+    --bg: #F5F7FA;
+    --surface: #FFFFFF;
+    --surface-subtle: #F0F3F8;
+    --border: #DCE3EC;
+    --ink: #0F1B2D;
+    --ink-muted: #5A6B80;
+    --ink-soft: #7B8A9E;
+
+    --c-FALL: #DC2626;      --t-FALL: #FEF2F2;      --b-FALL: #FECACA;
+    --c-LIE_DOWN: #D97706;  --t-LIE_DOWN: #FFFBEB;  --b-LIE_DOWN: #FDE68A;
+    --c-DOWN: #7C3AED;      --t-DOWN: #F5F3FF;      --b-DOWN: #DDD6FE;
+    --c-WALK: #0284C7;      --t-WALK: #F0F9FF;      --b-WALK: #BAE6FD;
+    --c-EMPTY: #059669;     --t-EMPTY: #ECFDF5;     --b-EMPTY: #A7F3D0;
+    --c-KHAC: #475569;      --t-KHAC: #F1F5F9;      --b-KHAC: #CBD5E1;
+
+    --ok: #059669;
+    --warn: #D97706;
+    --bad: #DC2626;
+    --seg-cd: #0284C7;
+    --seg-pt: #D97706;
+    --seg-tc: #7C3AED;
+
+    --radius: 12px;
+    --radius-sm: 8px;
+    --font: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+    --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  }
+
+  [data-theme="dark"] {
+    --bg: #0D1420;
+    --surface: #151F2E;
+    --surface-subtle: #1D293B;
+    --border: #273549;
+    --ink: #F1F5F9;
+    --ink-muted: #94A3B8;
+    --ink-soft: #64748B;
+
+    --ok: #34D399;
+    --warn: #FBBF24;
+    --bad: #F87171;
+    --seg-cd: #38BDF8;
+    --seg-pt: #FBBF24;
+    --seg-tc: #A78BFA;
+  }
+
+  [data-theme="dark"] .conn-pill.ok { background: #062F24; border-color: #0F5E48; color: #6EE7B7; }
+  [data-theme="dark"] .conn-pill.err { background: #361317; border-color: #7F1D1D; color: #FCA5A5; }
+  [data-theme="dark"] .delay-badge { background: rgba(15, 23, 42, 0.72); border-color: var(--border); color: var(--ink-muted); }
+  [data-theme="dark"] .delay-badge.confirmed { background: #062F24; border-color: #0F5E48; color: #6EE7B7; }
+  [data-theme="dark"] .delay-badge.warmup { background: #3A2506; border-color: #78350F; color: #FCD34D; }
+  [data-theme="dark"] .btn.active-rec { background: #361317; border-color: #991B1B; color: #FCA5A5; }
+  [data-theme="dark"] .btn.active-audio { background: #0C2A40; border-color: #0369A1; color: #7DD3FC; }
+  [data-theme="dark"] .hero-footer { border-top-color: rgba(241, 245, 249, 0.12); }
+  [data-theme="dark"] .warmup-track { background: rgba(241, 245, 249, 0.12); }
+  [data-theme="dark"] .lat-bar { background: #1E293B; }
+  [data-theme="dark"] .toast { background: #E2E8F0; color: #0F172A; }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font);
+    font-size: 14px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+  .num { font-variant-numeric: tabular-nums; }
+
+  .shell {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 18px 20px 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  /* Header */
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 16px;
+  }
+  .brand {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    min-width: 0;
+  }
+  .brand-mark {
+    width: 10px;
+    height: 26px;
+    border-radius: 3px;
+    background: var(--c-WALK);
+    flex-shrink: 0;
+    transition: background-color 180ms ease;
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 650;
+    letter-spacing: -0.015em;
+    color: var(--ink);
+  }
+  .conn-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 500;
+    border: 1px solid var(--border);
+    background: var(--surface-subtle);
+    color: var(--ink-muted);
+    white-space: nowrap;
+  }
+  .conn-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--ink-soft);
+  }
+  .conn-pill.ok { background: #ECFDF5; border-color: #A7F3D0; color: #065F46; }
+  .conn-pill.ok .conn-dot { background: var(--ok); }
+  .conn-pill.err { background: #FEF2F2; border-color: #FECACA; color: #991B1B; }
+  .conn-pill.err .conn-dot { background: var(--bad); }
+
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn:hover { background: var(--surface-subtle); }
+  .btn:focus-visible, .leg-btn:focus-visible {
+    outline: 2px solid var(--c-WALK);
+    outline-offset: 2px;
+  }
+  .btn .rec-dot { display: none; }
+  .btn.active-rec {
+    background: #FEF2F2;
+    border-color: #FCA5A5;
+    color: #B91C1C;
+  }
+  .btn.active-rec .rec-dot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #DC2626;
+    animation: pulse-rec 1.2s ease-in-out infinite;
+  }
+  .btn.active-audio {
+    background: #F0F9FF;
+    border-color: #7DD3FC;
+    color: #0369A1;
+  }
+  @keyframes pulse-rec {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.35; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .btn.active-rec .rec-dot { animation: none; }
+    * { transition: none !important; }
+  }
+
+  /* Fall alert banner */
+  .alert-banner {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
+    background: #DC2626;
+    color: #FFFFFF;
+    border-radius: var(--radius);
+    font-weight: 600;
+  }
+  .alert-banner.show { display: flex; }
+  .alert-banner .alert-meta { font-weight: 400; opacity: 0.92; margin-left: 8px; }
+  .alert-banner button {
+    border: 1px solid rgba(255,255,255,0.45);
+    background: rgba(255,255,255,0.14);
+    color: #FFFFFF;
+    border-radius: 6px;
+    padding: 5px 10px;
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .alert-banner button:hover { background: rgba(255,255,255,0.24); }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    background: #0F1B2D;
+    color: #FFFFFF;
+    padding: 9px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    opacity: 0;
+    transform: translateY(8px);
+    pointer-events: none;
+    transition: opacity 150ms ease, transform 150ms ease;
+    z-index: 40;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  /* Main 2-column stage */
+  .stage {
+    display: grid;
+    grid-template-columns: minmax(320px, 1.05fr) minmax(340px, 1.15fr);
+    gap: 14px;
+  }
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 22px;
+  }
+
+  /* Left: Hero live state */
+  .hero {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 16px;
+    transition: background-color 200ms ease, border-color 200ms ease;
+    min-height: 296px;
+  }
+  .hero-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .hero-caption {
+    font-size: 13.5px;
+    font-weight: 550;
+    color: var(--ink-muted);
+  }
+  .delay-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: rgba(255,255,255,0.85);
+    color: var(--ink-muted);
+  }
+  .delay-badge.confirmed { border-color: #A7F3D0; color: #065F46; background: #ECFDF5; }
+  .delay-badge.warmup { border-color: #FDE68A; color: #92400E; background: #FFFBEB; }
+
+  .hero-center {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px 0;
+  }
+  .state-vi {
+    font-size: clamp(48px, 5.4vw, 68px);
+    font-weight: 750;
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+    color: var(--ink);
+  }
+  .state-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 6px;
+  }
+  .state-en {
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--ink-muted);
+  }
+  .state-conf {
+    font-size: 34px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+  .warmup-track {
+    display: none;
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(15, 27, 45, 0.08);
+    overflow: hidden;
+    margin-top: 8px;
+  }
+  .warmup-track.show { display: block; }
+  .warmup-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--c-LIE_DOWN);
+    transition: width 250ms ease;
+  }
+
+  .hero-footer {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    padding-top: 14px;
+    border-top: 1px solid rgba(15, 27, 45, 0.1);
+  }
+  .sub-item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .sub-label {
+    font-size: 12px;
+    color: var(--ink-muted);
+  }
+  .sub-value {
+    font-size: 15px;
+    font-weight: 650;
+    color: var(--ink);
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .dot-cls {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--ink-soft);
+    flex-shrink: 0;
+  }
+
+  /* Right: 6-class probability panel */
+  .prob-panel {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .panel-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+    margin-bottom: 16px;
+  }
+  .panel-title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 650;
+    color: var(--ink);
+  }
+  .panel-sub {
+    font-size: 12.5px;
+    color: var(--ink-muted);
+  }
+
+  .prob-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    flex: 1;
+    justify-content: center;
+  }
+  .prob-row {
+    display: grid;
+    grid-template-columns: 118px 1fr 56px;
+    align-items: center;
+    gap: 12px;
+  }
+  .prob-name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 550;
+    color: var(--ink);
+  }
+  .prob-name.top { font-weight: 700; }
+  .prob-track {
+    height: 16px;
+    border-radius: 999px;
+    background: var(--surface-subtle);
+    overflow: hidden;
+  }
+  .prob-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    transition: width 220ms ease;
+  }
+  .prob-pct {
+    text-align: right;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ink-muted);
+  }
+  .prob-pct.top { color: var(--ink); font-weight: 750; }
+
+  /* Timeline chart */
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .leg-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 550;
+    padding: 3px 9px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .leg-btn.off { opacity: 0.42; background: var(--surface-subtle); }
+  .canvas-wrap {
+    width: 100%;
+    height: 240px;
+    position: relative;
+  }
+  #timeline {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  /* Collapsible technical details drawer */
+  details.drawer {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  details.drawer summary {
+    padding: 12px 18px;
+    cursor: pointer;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--ink);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    user-select: none;
+    list-style: none;
+  }
+  details.drawer summary::-webkit-details-marker { display: none; }
+  details.drawer summary:hover { background: var(--surface-subtle); }
+  .summary-hint {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--ink-muted);
+  }
+
+  .tech-wrap {
+    border-top: 1px solid var(--border);
+    padding: 14px 18px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .telemetry {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .metric {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+  }
+  .metric-k {
+    font-size: 11.5px;
+    color: var(--ink-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .metric-v {
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    line-height: 1.2;
+  }
+  .metric-s {
+    font-size: 11px;
+    color: var(--ink-soft);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .metric-v.good { color: var(--ok); }
+  .metric-v.warn { color: var(--warn); }
+  .metric-v.bad { color: var(--bad); }
+  .metric-lat { grid-column: span 2; }
+  .lat-bar {
+    height: 7px;
+    border-radius: 999px;
+    background: #E2E8F0;
+    overflow: hidden;
+    display: flex;
+    margin-top: 2px;
+  }
+  .lat-seg { height: 100%; transition: width 220ms ease; }
+  .lat-seg.cd { background: var(--seg-cd); }
+  .lat-seg.pt { background: var(--seg-pt); }
+  .lat-seg.tc { background: var(--seg-tc); }
+
+  .diag-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .diag-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .diag-meta { font-size: 12px; color: var(--ink-muted); }
+
+  .drawer-body {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    display: grid;
+    grid-template-columns: 1.45fr 0.55fr;
+    min-height: 180px;
+    max-height: 280px;
+  }
+  .log-box {
+    background: #0F172A;
+    color: #CBD5E1;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    line-height: 1.5;
+    padding: 10px 12px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+  .alert-box {
+    border-left: 1px solid var(--border);
+    background: var(--surface);
+    padding: 10px 12px;
+    overflow-y: auto;
+    font-size: 12.5px;
+  }
+  .alert-box h3 {
+    margin: 0 0 8px;
+    font-size: 12.5px;
+    font-weight: 650;
+    color: var(--ink);
+  }
+  .alert-item {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 5px 0;
+    border-bottom: 1px solid var(--surface-subtle);
+  }
+  .alert-item:last-child { border-bottom: 0; }
+  .muted { color: var(--ink-muted); }
+
+  @media (max-width: 920px) {
+    .stage { grid-template-columns: 1fr; }
+    .telemetry { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .metric-lat { grid-column: span 2; }
+    .drawer-body { grid-template-columns: 1fr; max-height: none; }
+    .alert-box { border-left: 0; border-top: 1px solid var(--border); }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <!-- Clean Header -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" id="brandMark"></div>
+      <h1>CausalWiHAR — Giám sát hoạt động</h1>
+      <span class="conn-pill" id="connPill">
+        <span class="conn-dot"></span>
+        <span id="connText">Đang kết nối…</span>
+      </span>
+    </div>
+    <div class="controls">
+      <button class="btn" id="btnTheme" title="Chuyển chế độ hiển thị sáng / tối">Tối</button>
+      <button class="btn" id="btnAudio" title="Bật/tắt âm thanh cảnh báo khi phát hiện ngã">Âm cảnh báo: Tắt</button>
+      <button class="btn" id="btnReset" title="Làm mới phiên theo dõi">Reset</button>
+      <button class="btn" id="btnRec" title="Ghi lại kết quả phiên thử ra CSV">
+        <span class="rec-dot"></span><span id="recText">Ghi CSV</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Active Fall Alert Banner -->
+  <div class="alert-banner" id="alertBanner" role="alert">
+    <div>
+      <span>Phát hiện ngã (FALL)</span>
+      <span class="alert-meta num" id="alertBannerMeta"></span>
+    </div>
+    <button id="btnDismissAlert">Đã xem</button>
+  </div>
+
+  <!-- Main 2-column stage -->
+  <section class="stage">
+    <div class="panel hero" id="heroPanel">
+      <div class="hero-top">
+        <span class="hero-caption">Trạng thái hiện tại</span>
+        <span class="delay-badge" id="delayBadge">Chờ dữ liệu</span>
+      </div>
+      <div class="hero-center">
+        <div class="state-vi" id="stateVi">Chờ tín hiệu</div>
+        <div class="state-row">
+          <span class="state-en" id="stateEn">Đang đợi dữ liệu từ ESP32-S3</span>
+          <span class="state-conf num" id="stateConf">—</span>
+        </div>
+        <div class="warmup-track" id="warmupTrack">
+          <div class="warmup-fill" id="warmupFill"></div>
+        </div>
+      </div>
+      <div class="hero-footer">
+        <div class="sub-item">
+          <span class="sub-label">Phản hồi nhanh (0 s)</span>
+          <span class="sub-value">
+            <span class="dot-cls" id="fastDot"></span>
+            <span id="fastLabel">—</span>
+          </span>
+        </div>
+        <div class="sub-item">
+          <span class="sub-label">Cảnh báo ngã gần nhất</span>
+          <span class="sub-value num" id="lastAlert">Chưa có</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel prob-panel">
+      <div class="panel-head">
+        <h2 class="panel-title">Xác suất 6 lớp động tác</h2>
+        <span class="panel-sub num" id="predMeta">Cập nhật mỗi 0.5 s</span>
+      </div>
+      <div class="prob-list" id="probList"></div>
+    </div>
+  </section>
+
+  <!-- 60-second Timeline -->
+  <section class="panel">
+    <div class="panel-head">
+      <h2 class="panel-title">Diễn biến 60 giây gần nhất</h2>
+      <div class="legend" id="legend"></div>
+    </div>
+    <div class="canvas-wrap">
+      <canvas id="timeline"></canvas>
+    </div>
+  </section>
+
+  <!-- Single Collapsible Technical & Log Drawer -->
+  <details class="drawer" id="techDrawer">
+    <summary>
+      <span>Thông tin kỹ thuật &amp; nhật ký</span>
+      <span class="summary-hint num" id="summaryHint">Đang chờ dữ liệu…</span>
+    </summary>
+    <div class="tech-wrap">
+      <div class="telemetry">
+        <div class="metric">
+          <span class="metric-k">Gói TX nhận được</span>
+          <span class="metric-v num" id="mRx">—</span>
+          <span class="metric-s num" id="mFilt">Lọc ngoài: —</span>
+        </div>
+        <div class="metric">
+          <span class="metric-k">Gói rơi (qdrop)</span>
+          <span class="metric-v num" id="mDrop">—</span>
+          <span class="metric-s num" id="mCh">Kênh: —</span>
+        </div>
+        <div class="metric metric-lat">
+          <span class="metric-k">Độ trễ / ngân sách 500 ms</span>
+          <span class="metric-v num" id="mLat">—</span>
+          <div class="lat-bar" aria-hidden="true">
+            <div class="lat-seg cd" id="latCd" style="width:0%"></div>
+            <div class="lat-seg pt" id="latPt" style="width:0%"></div>
+            <div class="lat-seg tc" id="latTc" style="width:0%"></div>
+          </div>
+          <span class="metric-s num" id="mStages">CD: — | PT: — | TCN: —</span>
+        </div>
+        <div class="metric">
+          <span class="metric-k">Internal SRAM</span>
+          <span class="metric-v num" id="mSram">—</span>
+          <span class="metric-s num" id="mSramMin">Thấp nhất: —</span>
+        </div>
+        <div class="metric">
+          <span class="metric-k">PSRAM / Stack</span>
+          <span class="metric-v num" id="mPsram">—</span>
+          <span class="metric-s num" id="mStk">Stack: —</span>
+        </div>
+      </div>
+
+      <div class="diag-bar">
+        <span class="diag-meta num" id="modelMeta">Cấu hình: CausalWiHAR-Ens5 (K=5, FP32)</span>
+        <div class="diag-btns">
+          <button class="btn" id="btnLive">Chế độ Live</button>
+          <button class="btn" id="btnBench">Chạy Bench</button>
+        </div>
+      </div>
+
+      <div class="drawer-body">
+        <div class="log-box" id="rawLog"></div>
+        <div class="alert-box">
+          <h3>Lịch sử cảnh báo ngã</h3>
+          <div id="alertList"><span class="muted">Chưa có cảnh báo nào.</span></div>
+        </div>
+      </div>
+    </div>
+  </details>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  const CLASSES = ["FALL", "LIE_DOWN", "DOWN", "WALK", "EMPTY", "KHAC"];
+  const META_LIGHT = {
+    FALL:     { vi: "Ngã",         en: "FALL",     color: "#DC2626", tint: "#FEF2F2", border: "#FECACA" },
+    LIE_DOWN: { vi: "Nằm xuống",   en: "LIE_DOWN", color: "#D97706", tint: "#FFFBEB", border: "#FDE68A" },
+    DOWN:     { vi: "Đang nằm",    en: "DOWN",     color: "#7C3AED", tint: "#F5F3FF", border: "#DDD6FE" },
+    WALK:     { vi: "Đi bộ",       en: "WALK",     color: "#0284C7", tint: "#F0F9FF", border: "#BAE6FD" },
+    EMPTY:    { vi: "Phòng trống", en: "EMPTY",    color: "#059669", tint: "#ECFDF5", border: "#A7F3D0" },
+    KHAC:     { vi: "Khác",        en: "KHAC",     color: "#475569", tint: "#F1F5F9", border: "#CBD5E1" },
+  };
+  const META_DARK = {
+    FALL:     { vi: "Ngã",         en: "FALL",     color: "#F87171", tint: "#2B1418", border: "#7F1D1D" },
+    LIE_DOWN: { vi: "Nằm xuống",   en: "LIE_DOWN", color: "#FBBF24", tint: "#2A2010", border: "#78350F" },
+    DOWN:     { vi: "Đang nằm",    en: "DOWN",     color: "#A78BFA", tint: "#211936", border: "#5B21B6" },
+    WALK:     { vi: "Đi bộ",       en: "WALK",     color: "#38BDF8", tint: "#102437", border: "#075985" },
+    EMPTY:    { vi: "Phòng trống", en: "EMPTY",    color: "#34D399", tint: "#0D2921", border: "#065F46" },
+    KHAC:     { vi: "Khác",        en: "KHAC",     color: "#94A3B8", tint: "#1B2638", border: "#334155" },
+  };
+
+  let isDark = false;
+  try { isDark = localStorage.getItem("cw_theme") === "dark"; } catch (_) {}
+  const META = () => (isDark ? META_DARK : META_LIGHT);
+  const M = (cls) => META()[cls] || META().KHAC;
+
+  const state = {
+    preds: [],
+    alerts: [],
+    raw: [],
+    visible: { FALL: true, LIE_DOWN: true, DOWN: true, WALK: true, EMPTY: true, KHAC: false },
+    audioOn: false,
+    audioCtx: null,
+    lastFallBeepAt: 0,
+    recActive: false,
+  };
+
+  const $ = (id) => document.getElementById(id);
+
+  // Build 6-class probability rows
+  const probList = $("probList");
+  const probEls = {};
+  for (const cls of CLASSES) {
+    const m = M(cls);
+    const row = document.createElement("div");
+    row.className = "prob-row";
+    row.innerHTML = `
+      <div class="prob-name" id="pn_${cls}">
+        <span class="dot-cls" id="pd_${cls}" style="background:${m.color}"></span>
+        <span>${m.vi}</span>
+      </div>
+      <div class="prob-track">
+        <div class="prob-fill" id="pf_${cls}" style="background:${m.color}"></div>
+      </div>
+      <div class="prob-pct num" id="pp_${cls}">0.0%</div>
+    `;
+    probList.appendChild(row);
+    probEls[cls] = {
+      name: row.querySelector(`#pn_${cls}`),
+      dot: row.querySelector(`#pd_${cls}`),
+      fill: row.querySelector(`#pf_${cls}`),
+      pct: row.querySelector(`#pp_${cls}`),
+    };
+  }
+
+  // Build timeline legend toggles
+  const legend = $("legend");
+  const legDots = {};
+  for (const cls of CLASSES) {
+    const m = M(cls);
+    const b = document.createElement("button");
+    b.className = "leg-btn" + (state.visible[cls] ? "" : " off");
+    b.innerHTML = `<span class="dot-cls" style="background:${m.color}"></span><span>${m.vi}</span>`;
+    legDots[cls] = b.querySelector(".dot-cls");
+    b.addEventListener("click", () => {
+      state.visible[cls] = !state.visible[cls];
+      b.classList.toggle("off", !state.visible[cls]);
+      drawTimeline();
+    });
+    legend.appendChild(b);
+  }
+
+  function applyTheme(dark, persist = true) {
+    isDark = !!dark;
+    document.documentElement.dataset.theme = isDark ? "dark" : "light";
+    $("btnTheme").textContent = isDark ? "Sáng" : "Tối";
+    if (persist) {
+      try { localStorage.setItem("cw_theme", isDark ? "dark" : "light"); } catch (_) {}
+    }
+    for (const cls of CLASSES) {
+      const c = M(cls).color;
+      probEls[cls].dot.style.backgroundColor = c;
+      probEls[cls].fill.style.backgroundColor = c;
+      legDots[cls].style.backgroundColor = c;
+    }
+    if (state.preds.length) {
+      renderPred(state.preds[state.preds.length - 1]);
+    } else {
+      $("brandMark").style.backgroundColor = M("WALK").color;
+      const hero = $("heroPanel");
+      hero.style.backgroundColor = "";
+      hero.style.borderColor = "";
+      $("stateVi").style.color = "";
+    }
+    renderAlertList();
+    drawTimeline();
+  }
+
+  $("btnTheme").addEventListener("click", () => {
+    applyTheme(!isDark, true);
+  });
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = $("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 2400);
+  }
+
+  async function postJson(url, payload) {
+    try {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok || data.ok === false) {
+        showToast(data.message || data.error || "Thao tác thất bại");
+        return null;
+      }
+      return data;
+    } catch (_) {
+      showToast("Không gửi được yêu cầu tới server local");
+      return null;
+    }
+  }
+
+  function beepFall() {
+    if (!state.audioOn) return;
+    const now = Date.now();
+    if (now - state.lastFallBeepAt < 3500) return;
+    state.lastFallBeepAt = now;
+    try {
+      if (!state.audioCtx) state.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const ctx = state.audioCtx;
+      if (ctx.state === "suspended") ctx.resume();
+      [0, 0.22, 0.44].forEach((offset) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(880, ctx.currentTime + offset);
+        gain.gain.setValueAtTime(0.001, ctx.currentTime + offset);
+        gain.gain.exponentialRampToValueAtTime(0.22, ctx.currentTime + offset + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + offset + 0.17);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + offset);
+        osc.stop(ctx.currentTime + offset + 0.18);
+      });
+    } catch (_) {}
+  }
+
+  $("btnAudio").addEventListener("click", () => {
+    state.audioOn = !state.audioOn;
+    if (state.audioOn && !state.audioCtx) {
+      try { state.audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) {}
+    }
+    const b = $("btnAudio");
+    b.textContent = `Âm cảnh báo: ${state.audioOn ? "Bật" : "Tắt"}`;
+    b.classList.toggle("active-audio", state.audioOn);
+    showToast(state.audioOn ? "Đã bật âm cảnh báo ngã" : "Đã tắt âm cảnh báo ngã");
+  });
+  $("btnReset").addEventListener("click", async () => {
+    const r = await postJson("/api/cmd", { cmd: "reset" });
+    if (r) {
+      state.preds = [];
+      drawTimeline();
+      showToast("Đã làm mới phiên theo dõi");
+    }
+  });
+  $("btnRec").addEventListener("click", async () => {
+    const action = state.recActive ? "stop" : "start";
+    const r = await postJson("/api/record", { action });
+    if (r) showToast(action === "start" ? `Đang ghi ${r.filename}` : `Đã lưu ${r.filename} (${r.rows} dòng)`);
+  });
+  $("btnLive").addEventListener("click", async () => {
+    const r = await postJson("/api/cmd", { cmd: "live" });
+    if (r) showToast("Đã gửi lệnh chạy chế độ Live");
+  });
+  $("btnBench").addEventListener("click", async () => {
+    const r = await postJson("/api/cmd", { cmd: "bench" });
+    if (r) showToast("Đang chạy Bench trên ESP32-S3");
+  });
+  $("btnDismissAlert").addEventListener("click", () => {
+    $("alertBanner").classList.remove("show");
+  });
+
+  function fmtTime(tsMs) {
+    return new Date(tsMs).toLocaleTimeString("vi-VN", { hour12: false });
+  }
+
+  function renderConn(conn) {
+    const pill = $("connPill");
+    const txt = $("connText");
+    if (!conn) return;
+    if (conn.connected) {
+      pill.className = "conn-pill ok";
+      txt.textContent = conn.mode === "replay" ? `Replay: ${conn.port.split("/").pop()}` : `${conn.port} · Đã kết nối`;
+    } else {
+      pill.className = "conn-pill err";
+      txt.textContent = `Mất kết nối (${conn.port})`;
+    }
+  }
+
+  function renderRec(rec) {
+    if (!rec) return;
+    state.recActive = !!rec.active;
+    $("btnRec").classList.toggle("active-rec", state.recActive);
+    $("recText").textContent = state.recActive ? `Đang ghi (${rec.rows})` : "Ghi CSV";
+  }
+
+  function renderPred(ev) {
+    const cls = META()[ev.c_d10] ? ev.c_d10 : "KHAC";
+    const m = M(cls);
+    const idx = CLASSES.indexOf(cls);
+    const conf = (idx >= 0 ? ev.probs[idx] : 0) * 100;
+
+    $("brandMark").style.backgroundColor = m.color;
+    const hero = $("heroPanel");
+    hero.style.backgroundColor = m.tint;
+    hero.style.borderColor = m.border;
+
+    $("stateVi").textContent = m.vi;
+    $("stateVi").style.color = cls === "KHAC" ? (isDark ? "#F1F5F9" : "#0F1B2D") : m.color;
+    $("stateEn").textContent = `${m.en} · t = ${ev.ws.toFixed(1)} s`;
+    $("stateConf").textContent = `${conf.toFixed(1)}%`;
+
+    const badge = $("delayBadge");
+    const wt = $("warmupTrack");
+    if (ev.delay_s >= 10) {
+      badge.className = "delay-badge confirmed";
+      badge.textContent = "Đã xác nhận d=10s";
+      wt.classList.remove("show");
+    } else {
+      const pct = Math.min(100, Math.max(5, (ev.ws / 13.0) * 100));
+      badge.className = "delay-badge warmup";
+      badge.textContent = `Khởi động d=10s (${ev.ws.toFixed(1)} s)`;
+      wt.classList.add("show");
+      $("warmupFill").style.width = `${pct.toFixed(0)}%`;
+    }
+
+    const fm = M(ev.c_fast);
+    $("fastDot").style.backgroundColor = fm.color;
+    $("fastLabel").textContent = `${fm.vi}`;
+    $("predMeta").textContent = `t = ${ev.ws.toFixed(1)} s · cập nhật mỗi 0.5 s`;
+
+    CLASSES.forEach((c, i) => {
+      const p = Math.max(0, Math.min(100, (ev.probs[i] || 0) * 100));
+      const els = probEls[c];
+      els.fill.style.width = `${p.toFixed(1)}%`;
+      els.pct.textContent = `${p.toFixed(1)}%`;
+      const isTop = c === cls;
+      els.name.classList.toggle("top", isTop);
+      els.pct.classList.toggle("top", isTop);
+    });
+
+    if (ev.delay_s >= 10 && cls === "FALL") {
+      showFallBanner(ev.ws, ev.probs[0], ev.ts);
+      beepFall();
+    }
+  }
+
+  function showFallBanner(ws, pFall, ts) {
+    $("alertBanner").classList.add("show");
+    $("alertBannerMeta").textContent = `t=${ws.toFixed(1)} s · p(FALL)=${(pFall * 100).toFixed(1)}% · ${fmtTime(ts)}`;
+  }
+
+  function renderAlertList() {
+    if (state.alerts.length === 0) {
+      $("alertList").innerHTML = `<span class="muted">Chưa có cảnh báo nào.</span>`;
+      $("lastAlert").textContent = "Chưa có";
+      $("lastAlert").style.color = "";
+      return;
+    }
+    const last = state.alerts[state.alerts.length - 1];
+    $("lastAlert").textContent = `${fmtTime(last.ts)} (${(last.p_fall * 100).toFixed(0)}%)`;
+    $("lastAlert").style.color = isDark ? "#F87171" : "#DC2626";
+    $("alertList").innerHTML = state.alerts
+      .slice()
+      .reverse()
+      .map((a) => `<div class="alert-item num"><span><strong>FALL</strong> t=${a.ws.toFixed(1)} s</span><span>${(a.p_fall * 100).toFixed(1)}% · ${fmtTime(a.ts)}</span></div>`)
+      .join("");
+  }
+
+  function renderStat(st) {
+    if (!st) return;
+    $("summaryHint").textContent = `${st.n_rx} gói/s · ${st.qdrop} rơi · ${st.avg_ms.toFixed(0)} ms`;
+    $("modelMeta").textContent = `Cấu hình: K=${st.K} · ${st.dtype} · kênh Wi-Fi ${st.ch} · ${st.board}`;
+
+    const rxEl = $("mRx");
+    rxEl.textContent = `${st.n_rx} gói/s`;
+    rxEl.className = "metric-v num " + (st.n_rx >= 90 ? "good" : st.n_rx >= 50 ? "warn" : "bad");
+    $("mFilt").textContent = `Lọc ngoài: ${st.n_filtered}/s`;
+
+    const dEl = $("mDrop");
+    dEl.textContent = `${st.qdrop}`;
+    dEl.className = "metric-v num " + (st.qdrop === 0 ? "good" : "bad");
+    $("mCh").textContent = `Kênh Wi-Fi: ${st.ch}`;
+
+    const lEl = $("mLat");
+    const pctBudget = (st.avg_ms / 500.0) * 100;
+    lEl.textContent = `${st.avg_ms.toFixed(1)} ms (${pctBudget.toFixed(0)}%)`;
+    lEl.className = "metric-v num " + (st.avg_ms < 260 ? "good" : st.avg_ms < 400 ? "warn" : "bad");
+
+    if (st.cd_ms !== null && st.pt_ms !== null && st.tc_ms !== null) {
+      $("latCd").style.width = `${Math.min(100, (st.cd_ms / 500) * 100).toFixed(1)}%`;
+      $("latPt").style.width = `${Math.min(100, (st.pt_ms / 500) * 100).toFixed(1)}%`;
+      $("latTc").style.width = `${Math.min(100, (st.tc_ms / 500) * 100).toFixed(1)}%`;
+      $("mStages").textContent = `CD: ${st.cd_ms.toFixed(1)} | PT: ${st.pt_ms.toFixed(1)} | TCN: ${st.tc_ms.toFixed(1)} | max: ${st.max_ms.toFixed(1)} ms`;
+    } else {
+      $("latCd").style.width = "0%";
+      $("latPt").style.width = "0%";
+      $("latTc").style.width = `${Math.min(100, pctBudget).toFixed(1)}%`;
+      $("mStages").textContent = `max: ${st.max_ms.toFixed(1)} ms`;
+    }
+
+    $("mSram").textContent = `${st.sram_kb} KB`;
+    $("mSramMin").textContent = st.sram_min_kb !== null ? `Thấp nhất: ${st.sram_min_kb} KB` : "—";
+    $("mPsram").textContent = `${st.psram_kb} KB`;
+    $("mStk").textContent = st.stk_b !== null ? `Stack trống: ${st.stk_b} B` : "—";
+  }
+
+  function appendRaw(ev) {
+    state.raw.push(ev);
+    if (state.raw.length > 150) state.raw.shift();
+    if ($("techDrawer").open) syncRawDom();
+  }
+
+  function syncRawDom() {
+    const box = $("rawLog");
+    const stick = box.scrollTop + box.clientHeight >= box.scrollHeight - 28;
+    box.textContent = state.raw.map((r) => `[${fmtTime(r.ts)}] ${r.line}`).join("\n");
+    if (stick) box.scrollTop = box.scrollHeight;
+  }
+  $("techDrawer").addEventListener("toggle", () => {
+    if ($("techDrawer").open) syncRawDom();
+  });
+
+  // High-DPI Timeline Canvas
+  const canvas = $("timeline");
+  const ctx = canvas.getContext("2d");
+
+  function drawTimeline() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    const W = Math.max(300, Math.floor(rect.width));
+    const H = Math.max(180, Math.floor(rect.height));
+    if (canvas.width !== W * dpr || canvas.height !== H * dpr) {
+      canvas.width = W * dpr;
+      canvas.height = H * dpr;
+      canvas.style.width = `${W}px`;
+      canvas.style.height = `${H}px`;
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+
+    const padL = 38, padR = 24, padT = 30, padB = 24;
+    const plotW = W - padL - padR;
+    const plotH = H - padT - padB;
+    const ribbonY = 4, ribbonH = 14;
+    const MAX_N = 120; // 60 s @ 2 Hz
+
+    // Grid lines
+    ctx.strokeStyle = isDark ? "#243246" : "#E7ECF2";
+    ctx.lineWidth = 1;
+    ctx.fillStyle = isDark ? "#64748B" : "#7B8A9E";
+    ctx.font = "11px Inter, system-ui, sans-serif";
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    for (const p of [0, 0.25, 0.5, 0.75, 1.0]) {
+      const y = padT + plotH * (1 - p);
+      ctx.beginPath();
+      ctx.moveTo(padL, y);
+      ctx.lineTo(W - padR, y);
+      ctx.stroke();
+      ctx.fillText(`${Math.round(p * 100)}%`, padL - 6, y);
+    }
+
+    const pts = state.preds.slice(-MAX_N);
+    if (pts.length === 0) {
+      ctx.fillStyle = isDark ? "#64748B" : "#7B8A9E";
+      ctx.textAlign = "center";
+      ctx.font = "13px Inter, system-ui, sans-serif";
+      ctx.fillText("Đang đợi dữ liệu dự đoán mỗi 0.5 s từ ESP32-S3…", padL + plotW / 2, padT + plotH / 2);
+      return;
+    }
+
+    const stepX = plotW / Math.max(1, MAX_N - 1);
+    const startIdx = MAX_N - pts.length;
+    const xOf = (i) => padL + (startIdx + i) * stepX;
+
+    // Top state ribbon
+    for (let i = 0; i < pts.length; i++) {
+      const cls = META()[pts[i].c_d10] ? pts[i].c_d10 : "KHAC";
+      ctx.fillStyle = M(cls).color;
+      ctx.fillRect(xOf(i), ribbonY, Math.max(2, stepX + 0.6), ribbonH);
+    }
+    ctx.fillStyle = isDark ? "#94A3B8" : "#5A6B80";
+    ctx.font = "10.5px Inter, system-ui, sans-serif";
+    ctx.textAlign = "right";
+    ctx.fillText("Nhãn", padL - 6, ribbonY + ribbonH / 2);
+
+    // X-axis time ticks
+    ctx.fillStyle = isDark ? "#64748B" : "#7B8A9E";
+    ctx.textBaseline = "top";
+    for (const sec of [60, 45, 30, 15, 0]) {
+      const x = padL + plotW * (1 - sec / 60);
+      ctx.textAlign = sec === 0 ? "right" : (sec === 60 ? "left" : "center");
+      ctx.fillText(sec === 0 ? "hiện tại" : `-${sec}s`, x, padT + plotH + 6);
+    }
+
+    // Probability curves
+    for (let ci = 0; ci < CLASSES.length; ci++) {
+      const cls = CLASSES[ci];
+      if (!state.visible[cls]) continue;
+      ctx.beginPath();
+      ctx.strokeStyle = M(cls).color;
+      ctx.lineWidth = cls === "FALL" ? 2.4 : 1.9;
+      ctx.lineJoin = "round";
+      for (let i = 0; i < pts.length; i++) {
+        const x = xOf(i);
+        const y = padT + plotH * (1 - Math.max(0, Math.min(1, pts[i].probs[ci] || 0)));
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+  }
+
+  window.addEventListener("resize", drawTimeline);
+
+  let es = null;
+  function connect() {
+    if (es) es.close();
+    es = new EventSource("/events");
+    es.onmessage = (e) => {
+      let ev;
+      try { ev = JSON.parse(e.data); } catch (_) { return; }
+      if (ev.type === "snapshot") {
+        renderConn(ev.conn);
+        renderRec(ev.rec);
+        state.preds = ev.preds || [];
+        state.alerts = ev.alerts || [];
+        state.raw = ev.raw || [];
+        if (ev.stat) renderStat(ev.stat);
+        if (state.preds.length) renderPred(state.preds[state.preds.length - 1]);
+        renderAlertList();
+        if ($("techDrawer").open) syncRawDom();
+        drawTimeline();
+      } else if (ev.type === "conn") {
+        renderConn(ev);
+      } else if (ev.type === "rec") {
+        renderRec(ev);
+      } else if (ev.type === "pred") {
+        state.preds.push(ev);
+        if (state.preds.length > 140) state.preds.shift();
+        renderPred(ev);
+        drawTimeline();
+      } else if (ev.type === "stat") {
+        renderStat(ev);
+      } else if (ev.type === "alert") {
+        state.alerts.push(ev);
+        if (state.alerts.length > 30) state.alerts.shift();
+        renderAlertList();
+        showFallBanner(ev.ws, ev.p_fall, ev.ts);
+        beepFall();
+      } else if (ev.type === "raw") {
+        appendRaw(ev);
+      }
+    };
+    es.onerror = () => {
+      renderConn({ connected: false, port: "server local", mode: "sse" });
+    };
+  }
+
+  applyTheme(isDark, false);
+  connect();
+})();
+</script>
+</body>
+</html>

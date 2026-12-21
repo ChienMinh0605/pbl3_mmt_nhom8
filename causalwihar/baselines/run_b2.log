@@ -1,0 +1,30 @@
+=== B2: SenseFi ResNet1D (113702 params ≈ 444.1 KB FP32) ===
+  B2 SenseFi-ResNet1D | Cross-Loc      | FALL 0.337 LIE_ 0.223 DOWN 0.405 WALK 0.927 EMPT 0.324 KHAC 0.781 | mac 0.500 | D->E 23.1% | EMP(c) 0.324 | FALL 77/144 nhầm 219 (28.4/h)
+    PR B2 SenseFi-ResNet1D | Cross-Loc   : FALL P=0.271 R=0.448 F=0.337 | LIE P=0.367 R=0.160 F=0.223
+  [CPU] Tctl = 80.0°C
+  [CPU] Tctl = 79.9°C
+  [B2 LOSO] 6/18 (486.6s)
+  [CPU] Tctl = 55.2°C
+  [CPU] Tctl = 55.2°C
+  [B2 LOSO] 12/18 (929.7s)
+  [CPU] Tctl = 56.8°C
+  [CPU] Tctl = 56.8°C
+  [B2 LOSO] 18/18 (1369.3s)
+  [CPU] Tctl = 55.2°C
+  [CPU] Tctl = 55.1°C
+  B2 SenseFi-ResNet1D | LOSO Room-A    | FALL 0.575 LIE_ 0.444 DOWN 0.463 WALK 0.956 EMPT 0.305 KHAC 0.804 | mac 0.591 | D->E 17.4% | EMP(c) 0.302 | FALL 97/144 nhầm 106 (13.8/h)
+    PR B2 SenseFi-ResNet1D | LOSO Room-A : FALL P=0.589 R=0.562 F=0.575 | LIE P=0.519 R=0.387 F=0.444
+  B2 SenseFi-ResNet1D | Test-A (5s)    | FALL 0.378 LIE_ 0.509 DOWN 0.451 WALK 0.979 EMPT 0.344 KHAC 0.772 | mac 0.572 | D->E 22.4% | EMP(c) 0.350 | FALL 22/40 nhầm 64 (26.9/h)
+    PR B2 SenseFi-ResNet1D | Test-A (5s) : FALL P=0.323 R=0.456 F=0.378 | LIE P=0.530 R=0.489 F=0.509
+  B2 SenseFi-ResNet1D | Room-B (13s)   | FALL 0.251 LIE_ 0.018 DOWN 0.296 WALK 0.751 EMPT 0.289 KHAC 0.379 | mac 0.331 | D->E 26.6% | EMP(c) 0.262 | FALL 55/78 nhầm 346 (66.0/h)
+    PR B2 SenseFi-ResNet1D | Room-B (13s) : FALL P=0.158 R=0.609 F=0.251 | LIE P=0.089 R=0.010 F=0.018
+  [CM] B2 SenseFi-ResNet1D | Room-B (13s):
+    TRUE\PRED   FALL  LIE_D   DOWN   WALK  EMPTY   KHAC
+    FALL         190      0      3     44      4     71
+    LIE_DOWN      18      4      1    184      0    185
+    DOWN          50      6   1580    353   1811   3006
+    WALK         647      2    367  12791    144   2395
+    EMPTY          0      1    825      0   1007   1275
+    KHAC         296     32   1105   4334    895   4141
+Saved -> /mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/baselines/results_b2_sensefi.pkl
+[B2 DONE] 1448.4s

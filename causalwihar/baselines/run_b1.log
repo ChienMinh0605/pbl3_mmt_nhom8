@@ -1,0 +1,26 @@
+=== B1: RT-Fall (1-RX adapted, 17 phys feats + RBF-SVM) ===
+  B1 RT-Fall | Cross-Loc (A1<->A2)     | FALL 0.247 LIE_ 0.249 DOWN 0.375 WALK 0.755 EMPT 0.451 KHAC 0.586 | mac 0.444 | D->E 49.8% | EMP(c) 0.463 | FALL 108/144 nhầm 787 (102.2/h)
+    PR B1 RT-Fall | Cross-Loc (A1<->A2)  : FALL P=0.159 R=0.557 F=0.247 | LIE P=0.160 R=0.561 F=0.249
+    BIN-FALL B1 RT-Fall | Cross-Loc (A1<->A2) : P=0.159 R=0.557 F1=0.247 | 108/144 FA=102.2/h
+  [B1 LOSO] 6/18 (33.3s)
+  [B1 LOSO] 12/18 (45.6s)
+  [B1 LOSO] 18/18 (58.4s)
+  B1 RT-Fall | LOSO Room-A             | FALL 0.304 LIE_ 0.252 DOWN 0.383 WALK 0.810 EMPT 0.462 KHAC 0.570 | mac 0.464 | D->E 52.9% | EMP(c) 0.479 | FALL 124/144 nhầm 825 (107.1/h)
+    PR B1 RT-Fall | LOSO Room-A          : FALL P=0.193 R=0.715 F=0.304 | LIE P=0.153 R=0.705 F=0.252
+    BIN-FALL B1 RT-Fall | LOSO Room-A    : P=0.193 R=0.715 F1=0.304 | 124/144 FA=107.1/h
+  B1 RT-Fall | Test-A (5s)             | FALL 0.210 LIE_ 0.264 DOWN 0.363 WALK 0.857 EMPT 0.448 KHAC 0.597 | mac 0.456 | D->E 55.3% | EMP(c) 0.462 | FALL 32/40 nhầm 347 (145.9/h)
+    PR B1 RT-Fall | Test-A (5s)          : FALL P=0.123 R=0.700 F=0.210 | LIE P=0.163 R=0.692 F=0.264
+    BIN-FALL B1 RT-Fall | Test-A (5s)    : P=0.123 R=0.700 F1=0.210 | 32/40 FA=145.9/h
+  B1 RT-Fall | Room-B (13s)            | FALL 0.189 LIE_ 0.060 DOWN 0.192 WALK 0.772 EMPT 0.413 KHAC 0.289 | mac 0.319 | D->E 54.7% | EMP(c) 0.355 | FALL 52/78 nhầm 409 (78.0/h)
+    PR B1 RT-Fall | Room-B (13s)         : FALL P=0.121 R=0.426 F=0.189 | LIE P=0.042 R=0.107 F=0.060
+    BIN-FALL B1 RT-Fall | Room-B (13s)   : P=0.121 R=0.426 F1=0.189 | 52/78 FA=78.0/h
+  [CM] B1 RT-Fall | Room-B (13s):
+    TRUE\PRED   FALL  LIE_D   DOWN   WALK  EMPTY   KHAC
+    FALL         133     38      1    121      0     19
+    LIE_DOWN      33     42      0    296      0     21
+    DOWN          14     88    845    661   3725   1473
+    WALK         619    117    378  14078     16   1138
+    EMPTY          0    101    264      3   2328    412
+    KHAC         297    620    502   4956   2089   2339
+Saved -> /mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/baselines/results_b1_rtfall.pkl
+[B1 DONE] 77.2s
