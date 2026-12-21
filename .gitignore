@@ -24,3 +24,9 @@ firmware/*/main/*.bin
 firmware/*/main/lop.txt
 firmware/*/sdkconfig
 firmware/*/dependencies.lock
+
+# CausalWiHAR build/tooling artifacts
+node_modules/
+firmware/causalwihar_s3/host/test_host
+qa_slide-*.png
+!causalwihar/figures/*.pdf

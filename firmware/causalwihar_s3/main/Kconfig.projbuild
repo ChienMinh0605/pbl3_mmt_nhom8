@@ -1,0 +1,36 @@
+menu "PBL3 CausalWiHAR"
+    choice CW_BOOT_MODE
+        prompt "Che do khi khoi dong"
+        default CW_BOOT_LIVE
+        config CW_BOOT_LIVE
+            bool "LIVE_WIFI_CSI (thu 100 goi/s va suy luan thoi gian thuc)"
+        config CW_BOOT_BENCH
+            bool "BENCHMARK_LOOP (tu kiem khop Python va do ms/RAM lap lai)"
+    endchoice
+
+    config CSI_TEN_BOARD
+        string "Ten board in trong BOOT/STAT (RX1, RX2)"
+        default "RX1"
+
+    config CSI_KENH
+        int "Kenh Wi-Fi 2,4 GHz (giong TX)"
+        range 1 13
+        default 6
+
+    config CSI_MAC_TX
+        string "MAC cua TX can loc (giong CSI_MAC_TX ben TX)"
+        default "1a:00:00:00:00:00"
+
+    config CW_DEFAULT_K
+        int "So seed ensemble mac dinh (1, 3, hoac 5)"
+        range 1 5
+        default 5
+
+    config CW_DEFAULT_INT8
+        bool "Dung trong so INT8 (~252 KB) thay vi FP32 (~801 KB)"
+        default n
+
+    config CW_LOG_RAW_CSI
+        bool "In kem dong CSI hex tho qua USB (cho ghi log dong thoi)"
+        default n
+endmenu

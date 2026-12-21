@@ -1,0 +1,253 @@
+
+=== PREP: Test-A (5 sessions) & Room-B (13 sessions, read-only) ===
+Loading cached holdout prep from /mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/final_ct18/kiem_cuoi_prep6L.pkl
+  [PREP Room-B] 20261210_1343_dong-tac-2 | wins=3614 (moi=101) | K6={'FALL': 24, 'LIE_DOWN': 28, 'DOWN': 592, 'WALK': 1101, 'EMPTY': 252, 'KHAC': 795} | None=822
+  [PREP Room-B] 20261211_0857_dong-tac-3b | wins=3569 (moi=69) | K6={'FALL': 24, 'LIE_DOWN': 28, 'DOWN': 596, 'WALK': 1092, 'EMPTY': 252, 'KHAC': 794} | None=783
+  [PREP Room-B] 20261211_1332_dong-tac-4 | wins=3569 (moi=69) | K6={'FALL': 24, 'LIE_DOWN': 28, 'DOWN': 594, 'WALK': 1095, 'EMPTY': 252, 'KHAC': 793} | None=783
+  [PREP Room-B] 20261211_1459_dong-tac-5 | wins=3569 (moi=69) | K6={'FALL': 24, 'LIE_DOWN': 28, 'DOWN': 596, 'WALK': 1091, 'EMPTY': 252, 'KHAC': 795} | None=783
+  [PREP Room-B] 20261211_2124_dong-tac-6 | wins=3755 (moi=69) | K6={'FALL': 24, 'LIE_DOWN': 36, 'DOWN': 534, 'WALK': 1244, 'EMPTY': 252, 'KHAC': 794} | None=871
+  [PREP Room-B] 20261212_2001_dong-tac-xao-1 | wins=3541 (moi=69) | K6={'FALL': 24, 'LIE_DOWN': 28, 'DOWN': 495, 'WALK': 1191, 'EMPTY': 231, 'KHAC': 811} | None=761
+  [PREP Room-B] 20261213_1459_dong-tac-xao-2 | wins=3371 (moi=70) | K6={'FALL': 24, 'LIE_DOWN': 28, 'DOWN': 461, 'WALK': 1102, 'EMPTY': 231, 'KHAC': 763} | None=762
+  [PREP Room-B] 20261213_1541_dong-tac-xao-3 | wins=3321 (moi=69) | K6={'FALL': 24, 'LIE_DOWN': 28, 'DOWN': 490, 'WALK': 1023, 'EMPTY': 231, 'KHAC': 770} | None=755
+  [PREP Room-B] 20261214_1620_dong-tac-b3-1 | wins=4002 (moi=69) | K6={'FALL': 24, 'LIE_DOWN': 32, 'DOWN': 553, 'WALK': 1456, 'EMPTY': 231, 'KHAC': 883} | None=823
+  [PREP Room-B] 20261214_1707_dong-tac-b3-2 | wins=3872 (moi=68) | K6={'FALL': 24, 'LIE_DOWN': 32, 'DOWN': 491, 'WALK': 1399, 'EMPTY': 231, 'KHAC': 873} | None=822
+  [PREP Room-B] 20261215_0917_dong-tac-b3-3 | wins=4105 (moi=69) | K6={'FALL': 24, 'LIE_DOWN': 32, 'DOWN': 511, 'WALK': 1570, 'EMPTY': 231, 'KHAC': 914} | None=823
+  [PREP Room-B] 20261215_1005_dong-tac-b3-4 | wins=3912 (moi=68) | K6={'FALL': 24, 'LIE_DOWN': 32, 'DOWN': 450, 'WALK': 1451, 'EMPTY': 231, 'KHAC': 902} | None=822
+  [PREP Room-B] 20261215_1510_dong-tac-b3-5 | wins=3993 (moi=68) | K6={'FALL': 24, 'LIE_DOWN': 32, 'DOWN': 443, 'WALK': 1531, 'EMPTY': 231, 'KHAC': 916} | None=816
+Saved Room-B prep cache -> /mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/final_ct18/room_b_prep6L.pkl
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_stage2.py:81: RuntimeWarning: Mean of empty slice
+  env_drop = np.nan_to_num(np.nanmax(E[:, 0, 12:24], axis=1) - np.nanmean(E[:, 0, 24:36], axis=1), nan=0.0, posinf=0.0, neginf=0.0)
+
+=== ABLATION A1: CD-CNN only (K=5, Causal AdaBN, w/o PTCM & BD-TCN) ===
+  A1 CD-CNN only | LOSO Room-A         | FALL 0.803 LIE_ 0.649 DOWN 0.532 WALK 0.967 EMPT 0.445 KHAC 0.849 | mac 0.707 | D->E 32.1% | EMP(c) 0.438 | FALL 131/144 nhầm 84 (10.9/h)
+    PR A1 CD-CNN only | LOSO Room-A      : FALL P=0.738 R=0.880 F=0.803 | LIE P=0.659 R=0.640 F=0.649
+  A1 CD-CNN only | Cross-Loc A1<->A2   | FALL 0.716 LIE_ 0.490 DOWN 0.506 WALK 0.960 EMPT 0.430 KHAC 0.830 | mac 0.655 | D->E 31.7% | EMP(c) 0.426 | FALL 126/144 nhầm 127 (16.5/h)
+    PR A1 CD-CNN only | Cross-Loc A1<->A2 : FALL P=0.629 R=0.830 F=0.716 | LIE P=0.493 R=0.487 F=0.490
+  A1 CD-CNN only | Test-A (5s)         | FALL 0.751 LIE_ 0.707 DOWN 0.569 WALK 0.986 EMPT 0.495 KHAC 0.861 | mac 0.728 | D->E 27.1% | EMP(c) 0.510 | FALL 35/40 nhầm 36 (15.1/h)
+    PR A1 CD-CNN only | Test-A (5s)      : FALL P=0.673 R=0.850 F=0.751 | LIE P=0.648 R=0.778 F=0.707
+
+=== ABLATION A2: CausalWiHAR Frozen BN (w/o Causal AdaBN, K=5, d=10s) ===
+  A2a CD-CNN Frozen | Cross-Loc        | FALL 0.679 LIE_ 0.471 DOWN 0.503 WALK 0.953 EMPT 0.438 KHAC 0.832 | mac 0.646 | D->E 26.6% | EMP(c) 0.452 | FALL 120/144 nhầm 122 (15.8/h)
+    PR A2a CD-CNN Frozen | Cross-Loc     : FALL P=0.609 R=0.769 F=0.679 | LIE P=0.480 R=0.462 F=0.471
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:82: RuntimeWarning: Mean of empty slice
+  e_aft = np.nanmean(E[:, 0, 24:36], axis=1)
+/home/chien0605/.venvs/pbl3/lib/python3.12/site-packages/numpy/lib/_nanfunctions_impl.py:1998: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,
+  A2 Frozen BN | Cross-Loc (d=10s)     | FALL 0.823 LIE_ 0.579 DOWN 0.841 WALK 0.967 EMPT 0.854 KHAC 0.894 | mac 0.826 | D->E 0.2% | EMP(c) 0.969 | FALL 129/144 nhầm 40 (5.2/h)
+    PR A2 Frozen BN | Cross-Loc (d=10s)  : FALL P=0.786 R=0.863 F=0.823 | LIE P=0.611 R=0.551 F=0.579
+    (Cross-Location A2 took 84.4s)
+  [CPU] Tctl = 80.2°C
+  [CPU] Tctl = 80.2°C
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:82: RuntimeWarning: Mean of empty slice
+  e_aft = np.nanmean(E[:, 0, 24:36], axis=1)
+/home/chien0605/.venvs/pbl3/lib/python3.12/site-packages/numpy/lib/_nanfunctions_impl.py:1998: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,
+    [A2 LOSO] 6/18 (185.9s)
+  [CPU] Tctl = 74.9°C
+  [CPU] Tctl = 74.8°C
+    [A2 LOSO] 12/18 (371.8s)
+  [CPU] Tctl = 60.6°C
+  [CPU] Tctl = 60.5°C
+    [A2 LOSO] 18/18 (576.8s)
+  [CPU] Tctl = 57.6°C
+  [CPU] Tctl = 57.5°C
+  A2 Frozen BN | LOSO Room-A (d=10s)   | FALL 0.956 LIE_ 0.875 DOWN 0.918 WALK 0.979 EMPT 0.828 KHAC 0.935 | mac 0.915 | D->E 0.1% | EMP(c) 0.926 | FALL 136/144 nhầm 5 (0.6/h)
+    PR A2 Frozen BN | LOSO Room-A (d=10s) : FALL P=0.980 R=0.932 F=0.956 | LIE P=0.885 R=0.866 F=0.875
+    (LOSO A2 took 576.9s)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+  A2 Frozen BN | Test-A (5s, d=10s)    | FALL 0.911 LIE_ 0.872 DOWN 0.934 WALK 0.993 EMPT 0.806 KHAC 0.932 | mac 0.908 | D->E 0.2% | EMP(c) 0.959 | FALL 38/40 nhầm 3 (1.3/h)
+    PR A2 Frozen BN | Test-A (5s, d=10s) : FALL P=0.959 R=0.869 F=0.911 | LIE P=0.864 R=0.881 F=0.872
+
+=== LEVEL 3: Cross-Room ZERO-SHOT (Room-A -> Room-B, 13 sessions) ===
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+  CausalWiHAR-Ens5 d=10s | Room-B      | FALL 0.547 LIE_ 0.140 DOWN 0.502 WALK 0.379 EMPT 0.548 KHAC 0.471 | mac 0.431 | D->E 0.4% | EMP(c) 0.616 | FALL 52/78 nhầm 69 (13.2/h)
+    PR CausalWiHAR-Ens5 d=10s | Room-B   : FALL P=0.483 R=0.631 F=0.547 | LIE P=0.210 R=0.105 F=0.140
+  [CM] CausalWiHAR-Ens5 d=10s | Room-B:
+    TRUE\PRED   FALL  LIE_D   DOWN   WALK  EMPTY   KHAC
+    FALL         197      3      0      1      0    111
+    LIE_DOWN      53     41      0     31      0    267
+    DOWN           0      7   3257     13     25   3504
+    WALK          76     24   1597   4091    139  10419
+    EMPTY          0      0    140      0   1237   1731
+    KHAC          82    120   1189   1128      9   8275
+  [PER-SESSION] CausalWiHAR-Ens5 d=10s | Room-B:
+      20261210_1343_dong-t             | FALL 0.432 LIE_ 0.625 DOWN 0.549 WALK 0.480 EMPT 0.695 KHAC 0.465 | mac 0.541 | D->E 0.0% | EMP(c) 0.686 | FALL 2/6 nhầm 3 (7.7/h)
+    PR     20261210_1343_dong-t          : FALL P=0.615 R=0.333 F=0.432 | LIE P=0.750 R=0.536 F=0.625
+      20261211_0857_dong-t             | FALL 0.906 LIE_ 0.174 DOWN 0.274 WALK 0.461 EMPT 0.122 KHAC 0.416 | mac 0.392 | D->E 0.0% | EMP(c) 0.000 | FALL 6/6 nhầm 2 (5.2/h)
+    PR     20261211_0857_dong-t          : FALL P=0.828 R=1.000 F=0.906 | LIE P=0.222 R=0.143 F=0.174
+      20261211_1332_dong-t             | FALL 0.400 LIE_ 0.000 DOWN 0.548 WALK 0.488 EMPT 0.660 KHAC 0.524 | mac 0.437 | D->E 0.0% | EMP(c) 0.765 | FALL 3/6 nhầm 7 (18.1/h)
+    PR     20261211_1332_dong-t          : FALL P=0.333 R=0.500 F=0.400 | LIE P=0.000 R=0.000 F=0.000
+      20261211_1459_dong-t             | FALL 0.644 LIE_ 0.098 DOWN 0.679 WALK 0.464 EMPT 0.097 KHAC 0.485 | mac 0.411 | D->E 4.0% | EMP(c) 0.044 | FALL 5/6 nhầm 5 (12.9/h)
+    PR     20261211_1459_dong-t          : FALL P=0.543 R=0.792 F=0.644 | LIE P=0.154 R=0.071 F=0.098
+      20261211_2124_dong-t             | FALL 0.333 LIE_ 0.058 DOWN 0.268 WALK 0.420 EMPT 0.000 KHAC 0.431 | mac 0.252 | D->E 0.0% | EMP(c) 0.000 | FALL 2/6 nhầm 5 (12.5/h)
+    PR     20261211_2124_dong-t          : FALL P=0.333 R=0.333 F=0.333 | LIE P=0.061 R=0.056 F=0.058
+      20261212_2001_dong-t             | FALL 0.627 LIE_ 0.160 DOWN 0.476 WALK 0.334 EMPT 0.462 KHAC 0.504 | mac 0.427 | D->E 0.0% | EMP(c) 0.646 | FALL 4/6 nhầm 5 (12.9/h)
+    PR     20261212_2001_dong-t          : FALL P=0.593 R=0.667 F=0.627 | LIE P=0.182 R=0.143 F=0.160
+      20261213_1459_dong-t             | FALL 0.842 LIE_ 0.167 DOWN 0.696 WALK 0.419 EMPT 0.567 KHAC 0.539 | mac 0.538 | D->E 0.0% | EMP(c) 0.675 | FALL 6/6 nhầm 4 (11.0/h)
+    PR     20261213_1459_dong-t          : FALL P=0.727 R=1.000 F=0.842 | LIE P=0.375 R=0.107 F=0.167
+      20261213_1541_dong-t             | FALL 0.383 LIE_ 0.000 DOWN 0.474 WALK 0.377 EMPT 0.620 KHAC 0.494 | mac 0.391 | D->E 0.0% | EMP(c) 0.681 | FALL 3/6 nhầm 4 (11.2/h)
+    PR     20261213_1541_dong-t          : FALL P=0.391 R=0.375 F=0.383 | LIE P=0.000 R=0.000 F=0.000
+      20261214_1620_dong-t             | FALL 0.175 LIE_ 0.222 DOWN 0.418 WALK 0.284 EMPT 0.731 KHAC 0.422 | mac 0.376 | D->E 0.0% | EMP(c) 0.838 | FALL 2/6 nhầm 7 (15.9/h)
+    PR     20261214_1620_dong-t          : FALL P=0.152 R=0.208 F=0.175 | LIE P=0.273 R=0.188 F=0.222
+      20261214_1707_dong-t             | FALL 0.406 LIE_ 0.000 DOWN 0.402 WALK 0.319 EMPT 0.685 KHAC 0.429 | mac 0.374 | D->E 0.2% | EMP(c) 0.844 | FALL 4/6 nhầm 9 (21.2/h)
+    PR     20261214_1707_dong-t          : FALL P=0.325 R=0.542 F=0.406 | LIE P=0.000 R=0.000 F=0.000
+      20261215_0917_dong-t             | FALL 0.517 LIE_ 0.000 DOWN 0.516 WALK 0.296 EMPT 0.648 KHAC 0.476 | mac 0.409 | D->E 0.0% | EMP(c) 0.670 | FALL 4/6 nhầm 5 (11.0/h)
+    PR     20261215_0917_dong-t          : FALL P=0.441 R=0.625 F=0.517 | LIE P=0.000 R=0.000 F=0.000
+      20261215_1005_dong-t             | FALL 0.769 LIE_ 0.000 DOWN 0.611 WALK 0.334 EMPT 0.856 KHAC 0.498 | mac 0.511 | D->E 0.0% | EMP(c) 0.966 | FALL 5/6 nhầm 3 (7.0/h)
+    PR     20261215_1005_dong-t          : FALL P=0.714 R=0.833 F=0.769 | LIE P=0.000 R=0.000 F=0.000
+      20261215_1510_dong-t             | FALL 0.623 LIE_ 0.250 DOWN 0.617 WALK 0.298 EMPT 0.619 KHAC 0.465 | mac 0.479 | D->E 0.0% | EMP(c) 0.675 | FALL 6/6 nhầm 10 (22.7/h)
+    PR     20261215_1510_dong-t          : FALL P=0.453 R=1.000 F=0.623 | LIE P=0.625 R=0.156 F=0.250
+  A1 CD-CNN only | Room-B (13s)        | FALL 0.336 LIE_ 0.038 DOWN 0.286 WALK 0.634 EMPT 0.427 KHAC 0.453 | mac 0.362 | D->E 19.3% | EMP(c) 0.373 | FALL 52/78 nhầm 220 (41.9/h)
+    PR A1 CD-CNN only | Room-B (13s)     : FALL P=0.236 R=0.587 F=0.336 | LIE P=0.049 R=0.031 F=0.038
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+  A2 Frozen BN d=10s | Room-B          | FALL 0.590 LIE_ 0.000 DOWN 0.633 WALK 0.764 EMPT 0.628 KHAC 0.444 | mac 0.510 | D->E 6.8% | EMP(c) 0.719 | FALL 67/78 nhầm 80 (15.3/h)
+    PR A2 Frozen BN d=10s | Room-B       : FALL P=0.475 R=0.779 F=0.590 | LIE P=0.000 R=0.000 F=0.000
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+  CausalWiHAR-Ens3 d=10s | Room-B      | FALL 0.554 LIE_ 0.083 DOWN 0.458 WALK 0.386 EMPT 0.571 KHAC 0.473 | mac 0.421 | D->E 0.0% | EMP(c) 0.636 | FALL 52/78 nhầm 64 (12.2/h)
+    PR CausalWiHAR-Ens3 d=10s | Room-B   : FALL P=0.490 R=0.638 F=0.554 | LIE P=0.117 R=0.064 F=0.083
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+  CausalWiHAR-Single(sd0) | Room-B     | FALL 0.466 LIE_ 0.039 DOWN 0.335 WALK 0.282 EMPT 0.405 KHAC 0.454 | mac 0.330 | D->E 0.1% | EMP(c) 0.459 | FALL 44/78 nhầm 78 (14.9/h)
+    PR CausalWiHAR-Single(sd0) | Room-B  : FALL P=0.414 R=0.532 F=0.466 | LIE P=0.037 R=0.041 F=0.039
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+  CausalWiHAR-Ens5 d=6s | Room-B       | FALL 0.553 LIE_ 0.160 DOWN 0.464 WALK 0.432 EMPT 0.502 KHAC 0.471 | mac 0.431 | D->E 0.3% | EMP(c) 0.554 | FALL 49/78 nhầm 58 (11.1/h)
+    PR CausalWiHAR-Ens5 d=6s | Room-B    : FALL P=0.508 R=0.606 F=0.553 | LIE P=0.266 R=0.115 F=0.160
+
+[ALL DONE] Stage 1 finished in 943.2s -> /mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/final_ct18/chang1_summary.pkl

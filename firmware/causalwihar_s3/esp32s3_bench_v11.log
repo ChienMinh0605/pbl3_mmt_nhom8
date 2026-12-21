@@ -1,0 +1,17 @@
+  [K=5] avg=161.63 ms/hop (32.3% of 500ms) | mismatch=0/220 | p6=7.15e-07 (cd=3.87e-07 h8=5.66e-07 x46=7.63e-06)
+  [LIVE K=5] avg=198.67 max=232.98 ms/hop (si=0.62 cd=85.32 pt=16.00 tc=96.73) | mismatch=4/200
+  => CausalWiHAR-FP32 (Flash): PASS
+
+=== BENCH & VERIFY: CausalWiHAR-INT8 (Flash) (252.4 KB, dtype=INT8, n_win=220, n_pkt=2996) ===
+  [SI-CSI] max|diff| = 5.662e-06 | avg = 0.762 ms/win
+  [K=1] avg=34.38 ms/hop (6.9% of 500ms) | mismatch=2/220 | p6=5.00e-02
+  [K=3] avg=90.70 ms/hop (18.1% of 500ms) | mismatch=1/220 | p6=3.93e-02
+  [K=5] avg=146.93 ms/hop (29.4% of 500ms) | mismatch=0/220 | p6=1.63e-02 (cd=2.17e-02 h8=2.17e-02 x46=4.05e-01)
+  [LIVE K=5] avg=177.97 max=211.44 ms/hop (si=0.62 cd=70.90 pt=16.02 tc=90.43) | mismatch=4/200
+  => CausalWiHAR-INT8 (Flash): PASS
+BOARD_BENCH DAT | SRAM_free=107KB SRAM_min=72KB PSRAM_free=6335KB stack_free=5412B
+
+bench
+
+=== BENCH & VERIFY: CausalWiHAR-FP32 (Flash) (801.2 KB, dtype=FP32, n_win=220, n_pkt=2996) ===
+  [SI-CSI] max|diff| = 5.662e-06 | avg = 0.762 ms/win

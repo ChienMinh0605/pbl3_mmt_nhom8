@@ -1,0 +1,88 @@
+SELF-TEST B3 CausalGRU(46->48x2->10) PASS! 28518 params ≈ 111.4 KB/seed | max|diff|=0.0
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_stage2.py:81: RuntimeWarning: Mean of empty slice
+  env_drop = np.nan_to_num(np.nanmax(E[:, 0, 12:24], axis=1) - np.nanmean(E[:, 0, 24:36], axis=1), nan=0.0, posinf=0.0, neginf=0.0)
+
+=== B3: Causal CNN-GRU (K=5, d=10s) ===
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:82: RuntimeWarning: Mean of empty slice
+  e_aft = np.nanmean(E[:, 0, 24:36], axis=1)
+/home/chien0605/.venvs/pbl3/lib/python3.12/site-packages/numpy/lib/_nanfunctions_impl.py:1998: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,
+  B3 Causal CNN-GRU | Cross-Loc        | FALL 0.812 LIE_ 0.481 DOWN 0.846 WALK 0.969 EMPT 0.864 KHAC 0.911 | mac 0.814 | D->E 0.5% | EMP(c) 0.908 | FALL 125/144 nhầm 32 (4.2/h)
+    PR B3 Causal CNN-GRU | Cross-Loc     : FALL P=0.786 R=0.840 F=0.812 | LIE P=0.548 R=0.428 F=0.481
+  [CPU] Tctl = 66.0°C
+  [CPU] Tctl = 65.9°C
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:82: RuntimeWarning: Mean of empty slice
+  e_aft = np.nanmean(E[:, 0, 24:36], axis=1)
+/home/chien0605/.venvs/pbl3/lib/python3.12/site-packages/numpy/lib/_nanfunctions_impl.py:1998: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,
+  [B3 LOSO K=3] 6/18 (461.6s)
+  [CPU] Tctl = 60.6°C
+  [CPU] Tctl = 60.5°C
+  [B3 LOSO K=3] 12/18 (914.6s)
+  [CPU] Tctl = 64.0°C
+  [CPU] Tctl = 63.9°C
+  [B3 LOSO K=3] 18/18 (1312.9s)
+  [CPU] Tctl = 62.5°C
+  [CPU] Tctl = 62.4°C
+  B3 Causal CNN-GRU(K3) | LOSO         | FALL 0.900 LIE_ 0.829 DOWN 0.913 WALK 0.972 EMPT 0.864 KHAC 0.945 | mac 0.904 | D->E 0.3% | EMP(c) 0.909 | FALL 133/144 nhầm 13 (1.7/h)
+    PR B3 Causal CNN-GRU(K3) | LOSO      : FALL P=0.908 R=0.892 F=0.900 | LIE P=0.836 R=0.822 F=0.829
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:79: RuntimeWarning: Mean of empty slice
+  e_pre = np.nanmean(E[:, 0, 0:12], axis=1)
+/mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/thu_nhanh/buoc2d_fast_stage2.py:82: RuntimeWarning: Mean of empty slice
+  e_aft = np.nanmean(E[:, 0, 24:36], axis=1)
+/home/chien0605/.venvs/pbl3/lib/python3.12/site-packages/numpy/lib/_nanfunctions_impl.py:1998: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,
+  B3 Causal CNN-GRU | Test-A (5s)      | FALL 0.921 LIE_ 0.874 DOWN 0.943 WALK 0.986 EMPT 0.803 KHAC 0.946 | mac 0.912 | D->E 0.0% | EMP(c) 0.890 | FALL 37/40 nhầm 2 (0.8/h)
+    PR B3 Causal CNN-GRU | Test-A (5s)   : FALL P=0.972 R=0.875 F=0.921 | LIE P=0.850 R=0.900 F=0.874
+  B3 Causal CNN-GRU | Room-B (13s)     | FALL 0.496 LIE_ 0.087 DOWN 0.493 WALK 0.716 EMPT 0.572 KHAC 0.474 | mac 0.473 | D->E 0.4% | EMP(c) 0.640 | FALL 50/78 nhầm 66 (12.6/h)
+    PR B3 Causal CNN-GRU | Room-B (13s)  : FALL P=0.452 R=0.548 F=0.496 | LIE P=0.228 R=0.054 F=0.087
+  [CM] B3 Causal CNN-GRU | Room-B (13s):
+    TRUE\PRED   FALL  LIE_D   DOWN   WALK  EMPTY   KHAC
+    FALL         171      0      3     36      0    102
+    LIE_DOWN      48     21      0    115      0    208
+    DOWN           0     10   2766     96     30   3904
+    WALK          71     12    674  11193     17   4379
+    EMPTY          0      0    291      7   1265   1545
+    KHAC          88     49    681   3485      0   6500
+Saved -> /mnt/work/Work/TaiLieuMonHoc/Nam4/PBL3_MMT/Project_Cuoi_Ki/data/phuc_data/thi_nghiem/baselines/results_b3_cnngru.pkl
+[B3 DONE] 1752.9s

@@ -1,0 +1,39 @@
+# `CausalWiHAR` — Hệ thống nhận diện hành động & té ngã nhân quả từ WiFi CSI
+
+Thư mục này tổng hợp đầy đủ tài liệu, bộ hình chuẩn IEEE, mã nguồn & log đánh giá các baseline, cùng script thực nghiệm chính của hệ thống **`CausalWiHAR`** (đã triển khai thời gian thực trên **ESP32-S3 N16R8**).
+
+## 1. Cấu trúc thư mục
+
+| Đường dẫn | Nội dung |
+|---|---|
+| [`docs/KET_QUA.md`](docs/KET_QUA.md) | Báo cáo kết quả tổng hợp (`Room-A`, `Test-A`, `Room-B`, ablation, baseline `B1–B4`, benchmark ESP32-S3) |
+| [`docs/THUAT_TOAN_CAUSALWIHAR.md`](docs/THUAT_TOAN_CAUSALWIHAR.md) | Giải thích lý thuyết, công thức nền tảng và kiến trúc 3 khối (`CD-CNN` + `Causal AdaBN`, `PTCM`, `BD-TCN`) |
+| [`docs/BAN_GIAO.md`](docs/BAN_GIAO.md) | Tài liệu bàn giao trạng thái dự án và các kết quả đã xác minh |
+| [`figures/`](figures/) | Bộ 6 hình chuẩn IEEE Transactions (`CausalWiHAR_Figures.pptx` chỉnh sửa trực tiếp, `CausalWiHAR_Figures.pdf`, ảnh rời `fig1–6.{png,pdf}`, script `generate_ieee_charts.py` & `generate_figures_pptx.js`) |
+| [`baselines/`](baselines/) | Mã nguồn và log chạy thực nghiệm 4 nhóm baseline: `B1` (*RT-Fall*), `B2` (*SenseFi ResNet1D*), `B3` (*Causal CNN-GRU*), `B4a/B4b` (*Global MK-MMD / KNN-MMD*) |
+| [`experiments/`](experiments/) | Script & log thực nghiệm chính (`CausalWiHAR`, đánh giá holdout `Test-A`, ablation & zero-shot `Room-B`) |
+| [`../firmware/causalwihar_s3/`](../firmware/causalwihar_s3/) | Firmware C thuần cho ESP32-S3 N16R8 (`v1.1`), tool export FP32/INT8, log đo phần cứng & dashboard local theo dõi trực tiếp |
+
+*(Dữ liệu thô CSI, file `.pkl`, trọng số mô hình `.pt`/`.bin` và thư mục `build/`/`node_modules/` không được đưa lên Git.)*
+
+## 2. Kết quả chính (`CausalWiHAR-Ens5`, `K = 5`, `d = 10 s`, 6 lớp `K6`)
+
+- **Thiết lập phần cứng:** `ESP32-C3 TX ↔ ESP32-S3 RX` (`2,4 GHz`, `20 MHz`, `52` sóng mang LLTF, `100 Hz`, TX–RX **`4,0 m`**).
+- **`Room-A` — `LOSO` (18 buổi):** `Macro-F1 = 0,935` (`FALL = 0,943`, `LIE_DOWN = 0,879`, `D→E = 0,0%`, báo nhầm `1,0/h`).
+- **`Room-A` — `Cross-Location` (`Loc-A1 ↔ Loc-A2`):** `Macro-F1 = 0,864` (`FALL = 0,875`, `LIE_DOWN = 0,657`, `D→E = 0,2%`, `3,5/h`).
+- **`Test-A` — Holdout độc lập (5 buổi):** `Macro-F1 = 0,914` (`FALL = 0,937 [38/40, P = 0,993, FA = 0,4/h]`, `LIE_DOWN = 0,888`, `WALK = 0,994`, `D→E = 0,0% [0/3.502]`).
+- **`Room-B` — Chéo phòng zero-shot (13 buổi):** `Macro-F1 = 0,431` (`FALL = 0,547`, `D→E = 0,4%`); bản `Frozen BN (A2)` đạt `0,510` (`FALL = 0,590 [67/78]`, `WALK = 0,764`), vượt toàn bộ baseline độc lập `B1/B2/B4` (`0,281–0,336`).
+- **Triển khai ESP32-S3 N16R8 (`240 MHz`):**
+  - Dung lượng: `156,5 KB` (`-Single`), `779,2 KB` (`-Ens5 FP32`), **`252,4 KB` (`-Ens5 INT8`, giảm `3,17×`)**.
+  - Độ trễ thực tế: **`146,9–198,7 ms/hop`** (`< 40%` ngân sách `500 ms`); thử nghiệm live `TX↔RX` 114 s đạt TB **`191,3 ms/hop`**, **`qdrop = 0`**.
+
+## 3. Bộ 6 hình chuẩn IEEE ([`figures/`](figures/))
+
+1. **`Fig. 1`** (`fig1_system_setup.png`): Sơ đồ hệ thống & bố trí thực nghiệm (`Room-A: Loc-A1 On-LOS / Loc-A2 Off-LOS 1 m / Test-A` & `Room-B`).
+2. **`Fig. 2`** (`fig2_architecture.png`): Kiến trúc 3 khối nhân quả `CausalWiHAR`.
+3. **`Fig. 3`** (`fig3_baseline_comparison.{png,pdf}`): So sánh `Macro-F1` với baseline `B1–B4`.
+4. **`Fig. 4`** (`fig4_ablation_study.{png,pdf}`): Phân tích thành phần (ablation).
+5. **`Fig. 5`** (`fig5_confusion_matrix_testA.{png,pdf}`): Ma trận nhầm lẫn trên tập holdout `Test-A`.
+6. **`Fig. 6`** (`fig6_esp32s3_tradeoff_latency.{png,pdf}`): Biên Pareto dung lượng Flash vs độ chính xác & độ trễ thực tế trên ESP32-S3.
+
+Mở [`figures/CausalWiHAR_Figures.pptx`](figures/CausalWiHAR_Figures.pptx) để chỉnh sửa trực tiếp vector gốc của `Fig. 1` và `Fig. 2`.
