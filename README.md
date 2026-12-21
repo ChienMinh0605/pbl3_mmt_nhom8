@@ -56,7 +56,7 @@ Chi tiết số liệu, bảng so sánh baseline `B1–B4` và phân tích thàn
 
 | Thư mục / tài liệu | Nội dung chính |
 |---|---|
-| [`causalwihar/`](causalwihar/) | Tài liệu kỹ thuật (`docs/`), bộ 6 hình chuẩn IEEE (`figures/`), mã nguồn & log baseline `B1–B4` (`baselines/`) và thực nghiệm chính (`experiments/`) |
+| [`causalwihar/`](causalwihar/) | Tài liệu kỹ thuật (`docs/`), bộ **5 hình chuẩn IEEE** (`figures/`), bộ **3 bảng chuẩn IEEE** (`tables/`), mã nguồn & log baseline `B1–B4` (`baselines/`) và thực nghiệm chính (`experiments/`) |
 | [`firmware/`](firmware/) | Firmware ESP32-C3 phát (`tx/`), ESP32-S3 thu CSI (`rx/`) và engine suy luận `CausalWiHAR` thời gian thực + dashboard local (`causalwihar_s3/`) |
 | [`laptop/`](laptop/) | Bộ công cụ thu thập dữ liệu, xử lý đặc trưng và tiện ích dùng chung |
 | [`Dac_ta_dinh_dang_du_lieu.md`](Dac_ta_dinh_dang_du_lieu.md) | Đặc tả định dạng dữ liệu chuẩn giữa phần cứng và pipeline xử lý |
@@ -68,7 +68,7 @@ Chi tiết số liệu, bảng so sánh baseline `B1–B4` và phân tích thàn
 ## 4. Bắt đầu nhanh
 
 - **Xem kết quả & thuật toán:** mở [`causalwihar/README.md`](causalwihar/README.md), [`causalwihar/docs/KET_QUA.md`](causalwihar/docs/KET_QUA.md) và [`causalwihar/docs/THUAT_TOAN_CAUSALWIHAR.md`](causalwihar/docs/THUAT_TOAN_CAUSALWIHAR.md).
-- **Xem / chỉnh sửa bộ 6 hình IEEE:** mở [`causalwihar/figures/CausalWiHAR_Figures.pptx`](causalwihar/figures/CausalWiHAR_Figures.pptx) (PowerPoint vector gốc cho `Fig. 1–2`) hoặc [`causalwihar/figures/CausalWiHAR_Figures.pdf`](causalwihar/figures/CausalWiHAR_Figures.pdf).
+- **Xem / chỉnh sửa bộ 5 hình & 3 bảng IEEE:** mở [`causalwihar/figures/CausalWiHAR_Figures.pptx`](causalwihar/figures/CausalWiHAR_Figures.pptx) (PowerPoint vector gốc cho `Fig. 1–2`), [`causalwihar/figures/CausalWiHAR_Figures.pdf`](causalwihar/figures/CausalWiHAR_Figures.pdf) và [`causalwihar/tables/IEEE_Tables.md`](causalwihar/tables/IEEE_Tables.md) (`IEEE_Tables.tex`).
 - **Kiểm tra nhanh C engine trên máy tính (không cần board):**
   ```bash
   gcc -O2 -Wall -Wextra -Werror \

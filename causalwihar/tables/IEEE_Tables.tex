@@ -1,0 +1,88 @@
+% =============================================================================
+% IEEE Transactions / Conference Tables for CausalWiHAR (Lean 3-Table Package)
+% Companion to the 5-figure package (Fig. 1 - Fig. 5).
+% Requires: \usepackage{booktabs,array,multirow}
+% =============================================================================
+
+% -----------------------------------------------------------------------------
+% TABLE I: System, Dataset, and Hyperparameter Settings
+% -----------------------------------------------------------------------------
+\begin{table}[t]
+\centering
+\caption{System, Dataset, and Hyperparameter Settings}
+\label{tab:settings}
+\renewcommand{\arraystretch}{1.12}
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Category / Parameter} & \textbf{Setting} \\
+\midrule
+TX / RX Hardware & ESP32-C3 (TX) $\leftrightarrow$ ESP32-S3 N16R8 (RX, 240 MHz) \\
+Carrier / Bandwidth & 2.4 GHz, 20 MHz, 52 LLTF subcarriers \\
+CSI Rate / Distance & 100 Hz, TX--RX = 4.0 m \\
+\midrule
+\texttt{Room-A} (18 sess.) & \texttt{Loc-A1} (On-LOS, 9) + \texttt{Loc-A2} (Off-LOS 1 m, 9)$^{\dagger}$ \\
+\texttt{Test-A} (5 sess.) & Independent holdout at \texttt{Room-A} (4.0 m, read-only) \\
+\texttt{Room-B} (13 sess.) & Zero-shot cross-room (diff. room, subject, layout) \\
+Output Classes ($K_6$) & \texttt{FALL}, \texttt{LIE\_DOWN}, \texttt{DOWN}, \texttt{WALK}, \texttt{EMPTY}, \texttt{KHAC} \\
+\midrule
+Input Tensor & SI-CSI ($34\times36$), 9 s win / 0.5 s hop \\
+Block 1 (\texttt{CD-CNN}) & 104.4 KB/seed, dilated DS-Conv1D + SE, Mixup \\
+Online Adaptation & Causal AdaBN (32 s batch, $m = 0.05$, per-session) \\
+Block 2 (\texttt{PTCM}) & 0.8 KB, 32-feature event reg. + posture state \\
+Block 3 (\texttt{BD-TCN}) & 51.3 KB/seed (13,130 params), 46 ch, RF = 63 s \\
+Bounded Lookahead & $d = 10$ s (20 hops), loss: CE10 + $0.5\cdot$Soft-Macro-F1 \\
+Ensemble / Export & \texttt{CausalWiHAR-Ens5} ($K = 5$): 779.2 KB FP32 / 252.4 KB INT8 \\
+\bottomrule
+\multicolumn{2}{@{}l@{}}{\footnotesize $^{\dagger}$Both \texttt{Loc-A1} and \texttt{Loc-A2} performed on a mattress; \texttt{Loc-A2} uses randomized script order.}
+\end{tabular}
+\end{table}
+
+% -----------------------------------------------------------------------------
+% TABLE II: Per-Class Evaluation of CausalWiHAR-Ens5 (K = 5, d = 10 s)
+% -----------------------------------------------------------------------------
+\begin{table*}[t]
+\centering
+\caption{Per-Class Performance of \texttt{CausalWiHAR-Ens5} ($K = 5$, $d = 10$~s) on Continuous Streams}
+\label{tab:per_class}
+\renewcommand{\arraystretch}{1.15}
+\setlength{\tabcolsep}{5.2pt}
+\begin{tabular}{@{}lccccccccc@{}}
+\toprule
+\textbf{Evaluation Protocol} & \textbf{\texttt{FALL} (P / R)} & \textbf{\texttt{LIE\_DOWN} (P / R)} & \textbf{\texttt{DOWN}} & \textbf{\texttt{WALK}} & \textbf{\texttt{EMPTY}} & \textbf{\texttt{KHAC}} & \textbf{Macro-F1} & \textbf{D$\rightarrow$E} & \textbf{Fall Det. / FA (h$^{-1}$)} \\
+\midrule
+LOSO \texttt{Room-A} (18 sess.) & 0.943 (0.947 / 0.939) & 0.879 (0.869 / 0.889) & 0.933 & 0.981 & 0.918 & 0.955 & \textbf{0.935} & \textbf{0.0\%} & 136/144 \;/\; 1.0 \\
+Cross-Location (\texttt{A1}$\leftrightarrow$\texttt{A2}) & 0.875 (0.870 / 0.880) & 0.657 (0.662 / 0.653) & 0.889 & 0.972 & 0.873 & 0.919 & \textbf{0.864} & \textbf{0.2\%} & 130/144 \;/\; 3.5 \\
+\texttt{Test-A} Holdout (5 sess.) & \textbf{0.937} (0.993 / 0.887) & \textbf{0.888} (0.845 / 0.936) & 0.943 & 0.994 & 0.784 & 0.940 & \textbf{0.914} & \textbf{0.0\%} & 38/40 \;/\; \textbf{0.4} \\
+\texttt{Room-B} Cross-Room (13 sess.)$^{\ddagger}$ & 0.547 (0.483 / 0.631) & 0.140 & 0.502 & 0.379 & 0.548 & 0.471 & 0.431 & \textbf{0.4\%} & 52/78 \;/\; 13.2 \\
+\bottomrule
+\multicolumn{10}{@{}l@{}}{\footnotesize $^{\ddagger}$On dense-\texttt{WALK} \texttt{Room-B}, disabling online BN updates (\texttt{Frozen BN}, A2) yields Macro-F1 = 0.510, \texttt{FALL} = 0.590 (67/78), \texttt{WALK} = 0.764, D$\rightarrow$E = 6.8\%, FA = 15.3/h.}
+\end{tabular}
+\end{table*}
+
+% -----------------------------------------------------------------------------
+% TABLE III: Comparison with State-of-the-Art Baselines (B1 - B4)
+% -----------------------------------------------------------------------------
+\begin{table*}[t]
+\centering
+\caption{Comparison with State-of-the-Art Baselines on Identical Splits and Continuous 6-Class Streams}
+\label{tab:baselines}
+\renewcommand{\arraystretch}{1.15}
+\setlength{\tabcolsep}{4.8pt}
+\begin{tabular}{@{}llccccccc@{}}
+\toprule
+\textbf{Method} & \textbf{Paradigm / Venue} & \textbf{Flash (FP32)} & \textbf{LOSO} & \textbf{Cross-Loc.} & \textbf{\texttt{Test-A}} & \textbf{\texttt{Room-B}} & \textbf{D$\rightarrow$E (CL / TA / RB)} & \textbf{FA/h (CL / TA / RB)} \\
+\midrule
+B1: RT-Fall (1-RX) & Phys. + RBF-SVM (\textit{TMC'17}) & $<$200 KB & 0.464 & 0.444 & 0.456 & 0.319 & 49.8\% / 55.3\% / 54.7\% & 102.2 / 145.9 / 78.0 \\
+B2: SenseFi ResNet1D & 1-stage DL (\textit{Patterns'23}) & 444.1 KB & 0.591 & 0.500 & 0.572 & 0.331 & 23.1\% / 22.4\% / 26.6\% & 28.4 / 26.9 / 66.0 \\
+B3: Causal CNN-GRU & Seq. GRU, $d$=10 s (\textit{TMC'19}) & 1,079.0 KB & 0.904$^{\ast}$ & 0.814 & 0.912 & \textbf{0.473} & 0.5\% / \textbf{0.0\%} / \textbf{0.4\%} & 4.2 / 0.8 / \textbf{12.6} \\
+B4a: Global MK-MMD & 0-shot UDA (\textit{TMC'25}) & 265.6 KB & --- & 0.545 & --- & 0.281 & 25.0\% / --- / 11.4\% & 13.1 / --- / 50.5 \\
+B4b: KNN-MMD & 1-shot UDA (\textit{TMC'25}) & 265.6 KB$^{\dagger}$ & --- & 0.491 & --- & 0.336 & 25.0\% / --- / 18.5\% & 39.0 / --- / 52.3 \\
+\textit{CSI-BERT2 (ref.)} & \textit{Transformer (TMC'25)} & \textit{21.8 MB} & \multicolumn{6}{c}{\textit{Infeasible on ESP32-S3 (512 KB SRAM, 515.9 MFLOPs/1 s); in-domain 90/10 only}} \\
+\midrule
+\textbf{\texttt{CausalWiHAR-Ens5}} & \textbf{Proposed ($K$=5, $d$=10 s)} & \textbf{779.2 KB}$^{\S}$ & \textbf{0.935} & \textbf{0.864} & \textbf{0.914} & 0.431$^{\ddagger}$ & \textbf{0.2\% / 0.0\% / 0.4\%} & \textbf{3.5 / 0.4} / 13.2 \\
+\bottomrule
+\multicolumn{9}{@{}l@{}}{\footnotesize $^{\ast}$B3 LOSO uses $K=3$ seeds (other B3 splits and \texttt{CausalWiHAR-Ens5} use $K=5$). $^{\dagger}$Backbone adapted to ResNet1D (original KNN-MMD uses ResNet18, 44.8 MB).} \\
+\multicolumn{9}{@{}l@{}}{\footnotesize $^{\S}$252.4 KB after INT8 PTQ (3.17$\times$ compression, zero F1 loss on \texttt{Test-A}). $^{\ddagger}$With \texttt{Frozen BN} (A2), \texttt{CausalWiHAR} achieves 0.510 Macro-F1 on \texttt{Room-B}.}
+\end{tabular}
+\end{table*}

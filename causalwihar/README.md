@@ -12,7 +12,8 @@ Thư mục này tổng hợp đầy đủ tài liệu, bộ hình chuẩn IEEE, 
 | [`docs/KET_QUA.md`](docs/KET_QUA.md) | Báo cáo kết quả tổng hợp (`Room-A`, `Test-A`, `Room-B`, ablation, baseline `B1–B4`, benchmark ESP32-S3) |
 | [`docs/THUAT_TOAN_CAUSALWIHAR.md`](docs/THUAT_TOAN_CAUSALWIHAR.md) | Giải thích lý thuyết, công thức nền tảng và kiến trúc 3 khối (`CD-CNN` + `Causal AdaBN`, `PTCM`, `BD-TCN`) |
 | [`docs/BAN_GIAO.md`](docs/BAN_GIAO.md) | Tài liệu bàn giao trạng thái dự án và các kết quả đã xác minh |
-| [`figures/`](figures/) | Bộ 6 hình chuẩn IEEE Transactions (`CausalWiHAR_Figures.pptx` chỉnh sửa trực tiếp, `CausalWiHAR_Figures.pdf`, ảnh rời `fig1–6.{png,pdf}`, script `generate_ieee_charts.py` & `generate_figures_pptx.js`) |
+| [`figures/`](figures/) | Bộ **5 hình chuẩn IEEE Transactions** (`CausalWiHAR_Figures.pptx` chỉnh sửa trực tiếp, `CausalWiHAR_Figures.pdf`, ảnh rời `fig1–5.{png,pdf}`, script `generate_ieee_charts.py` & `generate_figures_pptx.js`) |
+| [`tables/`](tables/) | Bộ **3 bảng chuẩn IEEE** (`IEEE_Tables.tex` chuẩn `booktabs` & `IEEE_Tables.md`): `Table I` (cấu hình & siêu tham số), `Table II` (F1 từng lớp `CausalWiHAR-Ens5`), `Table III` (so sánh baseline `B1–B4`) |
 | [`baselines/`](baselines/) | Mã nguồn và log chạy thực nghiệm 4 nhóm baseline: `B1` (*RT-Fall*), `B2` (*SenseFi ResNet1D*), `B3` (*Causal CNN-GRU*), `B4a/B4b` (*Global MK-MMD / KNN-MMD*) |
 | [`experiments/`](experiments/) | Script & log thực nghiệm chính (`CausalWiHAR`, đánh giá holdout `Test-A`, ablation & zero-shot `Room-B`) |
 | [`../firmware/causalwihar_s3/`](../firmware/causalwihar_s3/) | Firmware C thuần cho ESP32-S3 N16R8 (`v1.1`), tool export FP32/INT8, log đo phần cứng & dashboard local theo dõi trực tiếp |
@@ -30,13 +31,13 @@ Thư mục này tổng hợp đầy đủ tài liệu, bộ hình chuẩn IEEE, 
   - Dung lượng: `156,5 KB` (`-Single`), `779,2 KB` (`-Ens5 FP32`), **`252,4 KB` (`-Ens5 INT8`, giảm `3,17×`)**.
   - Độ trễ thực tế: **`146,9–198,7 ms/hop`** (`< 40%` ngân sách `500 ms`); thử nghiệm live `TX↔RX` 114 s đạt TB **`191,3 ms/hop`**, **`qdrop = 0`**.
 
-## 3. Bộ 6 hình chuẩn IEEE ([`figures/`](figures/))
+## 3. Bộ 5 hình & 3 bảng chuẩn IEEE ([`figures/`](figures/), [`tables/`](tables/))
 
 1. **`Fig. 1`** (`fig1_system_setup.png`): Sơ đồ hệ thống & bố trí thực nghiệm (`Room-A: Loc-A1 On-LOS / Loc-A2 Off-LOS 1 m / Test-A` & `Room-B`).
 2. **`Fig. 2`** (`fig2_architecture.png`): Kiến trúc 3 khối nhân quả `CausalWiHAR`.
-3. **`Fig. 3`** (`fig3_baseline_comparison.{png,pdf}`): So sánh `Macro-F1` với baseline `B1–B4`.
-4. **`Fig. 4`** (`fig4_ablation_study.{png,pdf}`): Phân tích thành phần (ablation).
-5. **`Fig. 5`** (`fig5_confusion_matrix_testA.{png,pdf}`): Ma trận nhầm lẫn trên tập holdout `Test-A`.
-6. **`Fig. 6`** (`fig6_esp32s3_tradeoff_latency.{png,pdf}`): Biên Pareto dung lượng Flash vs độ chính xác & độ trễ thực tế trên ESP32-S3.
+3. **`Fig. 3`** (`fig3_ablation_study.{png,pdf}`): Phân tích thành phần (ablation).
+4. **`Fig. 4`** (`fig4_confusion_matrix_testA.{png,pdf}`): Ma trận nhầm lẫn trên tập holdout `Test-A`.
+5. **`Fig. 5`** (`fig5_esp32s3_tradeoff_latency.{png,pdf}`): Biên Pareto dung lượng Flash vs độ chính xác & độ trễ thực tế trên ESP32-S3.
+6. **`Table I–III`** (`tables/IEEE_Tables.{tex,md}`): Thiết lập & siêu tham số, F1 chi tiết 6 lớp của `CausalWiHAR-Ens5`, và so sánh với baseline `B1–B4` (kèm tham chiếu `CSI-BERT2`).
 
 Mở [`figures/CausalWiHAR_Figures.pptx`](figures/CausalWiHAR_Figures.pptx) để chỉnh sửa trực tiếp vector gốc của `Fig. 1` và `Fig. 2`.

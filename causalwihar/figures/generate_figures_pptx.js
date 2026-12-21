@@ -488,23 +488,18 @@ async function main() {
   pres.addSection({ title: "Experimental Results" });
   buildChartSlide(
     pres,
-    "fig3_baseline_comparison.png",
-    "Fig. 3.  Macro-F1 comparison between classical (B1: RT-Fall), deep learning (B2: SenseFi ResNet1D), domain adaptation (B4a/B4b), causal recurrent (B3: CNN-GRU), and CausalWiHAR-Ens5 across LOSO Room-A, Cross-Location, Test-A holdout, and Room-B."
+    "fig3_ablation_study.png",
+    "Fig. 3.  Ablation study of CausalWiHAR modules (K = 5, d = 10 s) on (a) Cross-Location (Loc-A1 ↔ Loc-A2) and (b) LOSO Room-A (18 sessions), isolating the gains of PTCM, Causal AdaBN, and BD-TCN."
   );
   buildChartSlide(
     pres,
-    "fig4_ablation_study.png",
-    "Fig. 4.  Ablation study of CausalWiHAR modules (K = 5, d = 10 s) on (a) Cross-Location (Loc-A1 ↔ Loc-A2) and (b) LOSO Room-A (18 sessions), isolating the gains of PTCM, Causal AdaBN, and BD-TCN."
+    "fig4_confusion_matrix_testA.png",
+    "Fig. 4.  Row-normalized confusion matrix with exact window counts on the independent Test-A holdout set (5 sessions, CausalWiHAR-Ens5, d = 10 s). Macro-F1 = 0.914, FALL P = 99.3%, R = 88.7% (38/40, FA = 0.4/h), and D→E = 0.0% (0/3,502)."
   );
   buildChartSlide(
     pres,
-    "fig5_confusion_matrix_testA.png",
-    "Fig. 5.  Row-normalized confusion matrix with exact window counts on the independent Test-A holdout set (5 sessions, CausalWiHAR-Ens5, d = 10 s). Macro-F1 = 0.914, FALL P = 99.3%, R = 88.7% (38/40, FA = 0.4/h), and D→E = 0.0% (0/3,502)."
-  );
-  buildChartSlide(
-    pres,
-    "fig6_esp32s3_tradeoff_latency.png",
-    "Fig. 6.  Hardware deployment analysis: (a) Cross-Location Macro-F1 vs. Flash footprint (log scale) including SRAM-infeasible references (CSI-BERT2, ResNet18); (b) measured ESP32-S3 N16R8 latency per 500 ms hop (qdrop = 0)."
+    "fig5_esp32s3_tradeoff_latency.png",
+    "Fig. 5.  Hardware deployment analysis: (a) Cross-Location Macro-F1 vs. Flash footprint (log scale) including SRAM-infeasible references (CSI-BERT2, ResNet18); (b) measured ESP32-S3 N16R8 latency per 500 ms hop (qdrop = 0)."
   );
 
   await pres.writeFile({ fileName: OUT_PPTX });
