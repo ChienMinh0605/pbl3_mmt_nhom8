@@ -1,5 +1,8 @@
 # Bàn giao dự án (21/12/2026)
 
+> **Tên bài báo chính thức:** *CausalWiHAR: Hệ thống nhận dạng hành động và phát hiện té ngã nhân quả theo thời gian thực từ Wi-Fi CSI trên vi điều khiển ESP32-S3*  
+> *(EN: CausalWiHAR: A Real-Time Causal Posture-Aware System for Wi-Fi CSI Human Activity and Fall Recognition on ESP32-S3)*
+
 ## Bài toán & cấu hình chuẩn
 - Nhận diện hành động từ WiFi CSI (`2,4 GHz`, `20 MHz`, `52` sóng mang LLTF, `100 Hz`, 1 RX ESP32-S3, khoảng cách TX–RX `4,0 m`).
 - **Bộ dữ liệu chính `Room-A` (18 buổi, cùng thực hiện trên nệm, khai báo trong `bo_ct18.py`):**
