@@ -1,0 +1,25 @@
+window 24092 không nhãn 6969 28.9%
+offline macro 0.914 FALL:0.937 LIE_DOWN:0.888 DOWN:0.943 WALK:0.994 EMPTY:0.784 KHAC:0.940 | D->E 0.00% | ngã bắt 38 /40 | đợt FALL nhầm trên TOÀN dòng 6 (1.79/h) | window FALL rơi vào vùng không nhãn 194
+online macro 0.909 FALL:0.937 LIE_DOWN:0.860 DOWN:0.941 WALK:0.994 EMPTY:0.782 KHAC:0.938 | D->E 0.00% | ngã bắt 38 /40 | đợt FALL nhầm trên TOÀN dòng 6 (1.79/h) | window FALL rơi vào vùng không nhãn 193
+
+# log mô phỏng từng buổi (2 mảnh/buổi)
+20261218_0903_d4-b10-s1 tái lập offline: khác nhãn 0 / 4799 max|dP| 4.172325134277344e-07
+20261218_0903_d4-b10-s1 tái lập offline: khác nhãn 0 / 4799 max|dP| 4.172325134277344e-07
+20261218_1001_d4-b11-s212 tái lập offline: khác nhãn 0 / 4831 max|dP| 3.5762786865234375e-07
+20261218_1001_d4-b11-s212 tái lập offline: khác nhãn 0 / 4831 max|dP| 3.5762786865234375e-07
+20261218_1236_d4-b12-s1812 tái lập offline: khác nhãn 0 / 4832 max|dP| 2.980232238769531e-07
+20261218_1236_d4-b12-s1812 tái lập offline: khác nhãn 0 / 4832 max|dP| 2.980232238769531e-07
+20261220_0003_d4-b13-s555 tái lập offline: khác nhãn 0 / 4815 max|dP| 4.76837158203125e-07
+20261220_0003_d4-b13-s555 tái lập offline: khác nhãn 0 / 4815 max|dP| 4.76837158203125e-07
+20261220_0851_d4-b14-s1912 tái lập offline: khác nhãn 0 / 4815 max|dP| 4.76837158203125e-07
+20261220_0851_d4-b14-s1912 tái lập offline: khác nhãn 0 / 4815 max|dP| 4.76837158203125e-07
+DONE 0 khác nhãn online/offline 8 / 2389 72s
+DONE 0 khác nhãn online/offline 10 / 2390 206s
+DONE 1 khác nhãn online/offline 7 / 2405 97s
+DONE 1 khác nhãn online/offline 7 / 2406 178s
+DONE 2 khác nhãn online/offline 15 / 2406 87s
+DONE 2 khác nhãn online/offline 44 / 2406 186s
+DONE 3 khác nhãn online/offline 9 / 2397 90s
+DONE 3 khác nhãn online/offline 5 / 2398 181s
+DONE 4 khác nhãn online/offline 15 / 2397 75s
+DONE 4 khác nhãn online/offline 33 / 2398 188s

@@ -40,13 +40,13 @@ Gộp xác suất CL10 → K6 (argmax trực tiếp)
 |---|---:|---:|---:|---:|---:|
 | **`LOSO Room-A`** *(18 buổi, cùng phòng)* | **`0,935`** | `0,943` | `0,879` | `0,0%` | `1,0/h` |
 | **`Cross-Location`** *(`Loc-A1 On-LOS ↔ Loc-A2 Off-LOS 1 m`)* | **`0,864`** | `0,875` | `0,657` | `0,2%` | `3,5/h` |
-| **`Test-A Holdout`** *(5 buổi độc lập, chấm 1 lần)* | **`0,914`** | **`0,937`** *(38/40, P=0,993)* | **`0,888`** | **`0,0%`** *(0/3.502)* | **`0,4/h`** |
+| **`Test-A Holdout`** *(5 buổi độc lập, chấm 1 lần)* | **`0,914`** | **`0,937`** *(38/40, P=0,993)* | **`0,888`** | **`0,0%`** *(0/3.502)* | **`0,4/h`** *(toàn dòng `1,8/h`)* |
 | **`Room-B Cross-Room`** *(13 buổi, zero-shot chéo phòng)* | `0,431` *(Frozen BN: **`0,510`**)* | `0,547` *(Frozen BN: `0,590`)* | `0,140` | `0,4%` | `13,2/h` |
 
 **Hiệu năng thực tế trên ESP32-S3 N16R8 (`240 MHz`):**
 - **Dung lượng Flash:** `156,5 KB` (`-Single FP32`) · `779,2 KB` (`-Ens5 FP32`) · **`252,4 KB` (`-Ens5 INT8`, giảm `3,17×`)**.
 - **Độ trễ suy luận:** **`146,9–198,7 ms/hop`** (`< 40%` ngân sách thời gian thực `500 ms`); thử nghiệm live `TX↔RX` 114 s đạt TB **`191,3 ms/hop`**, **`qdrop = 0`**.
-- **Nhân quả:** kiểm định tự động đạt **`max|diff| = 0.0`** tại `d = 0 / 6 / 10 s`.
+- **Nhân quả:** `BD-TCN` đạt **`max|diff| = 0.0`** tại `d = 0 / 6 / 10 s`; mô phỏng online đủ chuỗi trên `Test-A` đạt `Macro-F1 0,909` (offline `0,914`), `FALL 0,937` không đổi.
 
 Chi tiết số liệu, bảng so sánh baseline `B1–B4` và phân tích thành phần: [`causalwihar/docs/KET_QUA.md`](causalwihar/docs/KET_QUA.md).
 

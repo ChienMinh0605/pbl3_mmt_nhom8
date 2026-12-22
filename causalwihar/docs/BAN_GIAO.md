@@ -6,10 +6,11 @@
 ## Bài toán & cấu hình chuẩn
 - Nhận diện hành động từ WiFi CSI (`2,4 GHz`, `20 MHz`, `52` sóng mang LLTF, `100 Hz`, 1 RX ESP32-S3, khoảng cách TX–RX `4,0 m`).
 - **Bộ dữ liệu chính `Room-A` (18 buổi, cùng thực hiện trên nệm, khai báo trong `bo_ct18.py`):**
-  - **`Loc-A1` *(On-LOS, 9 buổi)*:** vùng hoạt động trên trục TX–RX *(mã biến cũ: `GHE9`)*.
+  - **`Loc-A1` *(On-LOS, 9 buổi)*:** vùng hoạt động trên trục TX–RX *(mã biến cũ: `GHE9`; chữ "ghế" là ghi nhầm, Phúc xác nhận không có ghế, đã đính chính trong `meta.json` 22/12)*.
   - **`Loc-A2` *(Off-LOS 1 m, 9 buổi)*:** vùng hoạt động lệch trục TX–RX `1 m` *(mã biến cũ: `NEM9`)*.
 - **Bộ kiểm cuối độc lập `Test-A` *(Holdout, 5 buổi, đường dẫn `../kiem_cuoi/`)*:** thu mới tại `Room-A` (`4,0 m`, `meta.json` của `b10–b13` ghi nhầm `3,0 m`) — **ĐÃ CHẤM XONG 1 LẦN DUY NHẤT (21/12/2026, 0 chỉnh siêu tham số, chi tiết mục 7 `KET_QUA.md`):**
-  - `CausalWiHAR-Ens5 (d=10s)`: **`Macro 0,914`**, **`FALL 0,937` (`P=0,993`, `38/40`, `0,4/h`)**, **`LIE 0,888`**, `DOWN 0,943`, `WALK 0,994`, `EMPTY 0,784` (`EMP(c) 0,880`), `KHAC 0,940`, **`D→E 0,0%` (`0/3.502`)**.
+  - `CausalWiHAR-Ens5 (d=10s)`: **`Macro 0,914`**, **`FALL 0,937` (`P=0,993`, `38/40`, `0,4/h` trên phần có nhãn, `1,8/h` trên toàn dòng)**, **`LIE 0,888`**, `DOWN 0,943`, `WALK 0,994`, `EMPTY 0,784` (`EMP(c) 0,880`), `KHAC 0,940`, **`D→E 0,0%` (`0/3.502`)**.
+  - Mô phỏng online đủ chuỗi (`-Ens5`, chỉ dùng dữ liệu đến `t + 10 s`): **`Macro 0,909`**, `FALL 0,937`, `LIE 0,860`, `38/40` (mục 7.4 `KET_QUA.md`).
   - `CausalWiHAR-Ens3 (d=10s)`: **`Macro 0,922`**, `FALL 0,923 (36/40, 0,4/h)`, `LIE 0,881`, `EMP(c) 0,937`, `D→E 0,0%`.
   - `CausalWiHAR-Single (K=1, 156,5 KB, d=10s)`: **`Macro 0,904±0,012`**, `FALL 0,894±0,009`, `LIE 0,865±0,008`, `D→E 0,0%`.
 - **Bộ chéo phòng `Room-B` *(Cross-Room, 13 buổi, đường dẫn `data/raw/`)*:** khác đồng thời phòng, người thực hiện và bố trí nội thất.
@@ -24,7 +25,7 @@
   - Mô-đun ngữ cảnh chuyển tư thế sự kiện tính trực tiếp từ xác suất của `CD-CNN`.
 - **Khối 3 — `BD-TCN` (Bounded-Delay Causal TCN, `51,3 KB/seed`, `K=5`, 46 kênh nhân quả, `RF = 63s`):**
   - Loss `CE10(w^0.35) + 0,5 × Soft-Macro-F1(K6)`, gộp `CL10 → K6` rồi `argmax` trực tiếp.
-  - Unit test nhân quả: **PASS** (`max|diff| = 0.0` tại `delay = 0 / 12 / 20`).
+  - Unit test nhân quả (riêng `BD-TCN`): **PASS** (`max|diff| = 0.0` tại `delay = 0 / 12 / 20`).
 - **Kết quả chính thức (`d=10s`, chi tiết trong `KET_QUA.md` & `THUAT_TOAN_CAUSALWIHAR.md`):**
   - **`CausalWiHAR-Ens5` (`779,2 KB` ★):** `LOSO Room-A` Macro **`0,935`** (`FALL 0,943`, `LIE 0,879`, `D→E 0,0%`, `EMP(c) 0,968`, `136/144 / 1,0/h`) | `Cross-Location` Macro **`0,864`** (`FALL 0,875`, `LIE 0,657`, `D→E 0,2%`, `EMP(c) 0,938`, `130/144 / 3,5/h`).
   - **Bản nhẹ báo cáo kèm:** `CausalWiHAR-Ens3` (`467,9 KB`): `LOSO 0,928 / Cross-Location 0,847` | `CausalWiHAR-Single` (`156,5 KB`): `LOSO 0,915±0,007 / Cross-Location 0,836±0,009`.
@@ -36,6 +37,9 @@
 3. ~~**Chặng 1 Baseline (`A1`, `A2`, `Room-B` 13 buổi)**~~ — **ĐÃ HOÀN TẤT** (`thu_nhanh/chay_chang1_ablation_roomb.py`, log `thu_nhanh/chay_chang1_ablation_roomb.log`, mục 5 & 8 `KET_QUA.md`).
 4. ~~**Chặng 2 Baseline (`B1: RT-Fall`, `B2: SenseFi ResNet1D`, `B3: Causal CNN-GRU`, `B4: MK-MMD / KNN-MMD`)**~~ — **ĐÃ HOÀN TẤT** (`baselines/run_b1..b4.log`, mục 10 `KET_QUA.md`).
 5. Thử động tác thực tế qua dashboard local (`firmware/causalwihar_s3/dashboard/`), vẽ sơ đồ `.pptx` + biểu đồ IEEE 300 DPI, hoàn thiện báo cáo/paper và slide bảo vệ.
+
+## Sao lưu
+- Code huấn luyện, mô hình và dữ liệu nằm trong `data/` (bị `.gitignore`), nên repo git **không đủ** để chạy lại. Bản sao đầy đủ ngày 22/12/2026 ở `~/SaoLuu/PBL3_CausalWiHAR_20261222/`. Bản này cùng ổ cứng với máy, nên cần chép thêm ra USB hoặc Drive.
 
 ## Quy tắc làm việc
 - Trả lời tiếng Việt ngắn gọn, rõ ràng. Không commit khi chưa được yêu cầu. Không ghi công AI.

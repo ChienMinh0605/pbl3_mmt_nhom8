@@ -56,33 +56,38 @@ Cross-Location (\texttt{A1}$\leftrightarrow$\texttt{A2}) & 0.875 (0.870 / 0.880)
 \texttt{Test-A} Holdout (5 sess.) & \textbf{0.937} (0.993 / 0.887) & \textbf{0.888} (0.845 / 0.936) & 0.943 & 0.994 & 0.784 & 0.940 & \textbf{0.914} & \textbf{0.0\%} & 38/40 \;/\; \textbf{0.4} \\
 \texttt{Room-B} Cross-Room (13 sess.)$^{\ddagger}$ & 0.547 (0.483 / 0.631) & 0.140 & 0.502 & 0.379 & 0.548 & 0.471 & 0.431 & \textbf{0.4\%} & 52/78 \;/\; 13.2 \\
 \bottomrule
+\multicolumn{10}{@{}l@{}}{\footnotesize FA/h is computed on labeled windows (1.8/h over the full \texttt{Test-A} stream).} \\
+\multicolumn{10}{@{}l@{}}{\footnotesize End-to-end online replay on \texttt{Test-A} (all blocks limited to $t+10$~s): Macro-F1 = 0.909, \texttt{FALL} = 0.937, \texttt{LIE\_DOWN} = 0.860.} \\
 \multicolumn{10}{@{}l@{}}{\footnotesize $^{\ddagger}$On dense-\texttt{WALK} \texttt{Room-B}, disabling online BN updates (\texttt{Frozen BN}, A2) yields Macro-F1 = 0.510, \texttt{FALL} = 0.590 (67/78), \texttt{WALK} = 0.764, D$\rightarrow$E = 6.8\%, FA = 15.3/h.}
 \end{tabular}
 \end{table*}
 
 % -----------------------------------------------------------------------------
-% TABLE III: Comparison with State-of-the-Art Baselines (B1 - B4)
+% TABLE III: Comparison with Re-implemented Baselines (B1 - B4)
 % -----------------------------------------------------------------------------
 \begin{table*}[t]
 \centering
-\caption{Comparison with State-of-the-Art Baselines on Identical Splits and Continuous 6-Class Streams}
+\caption{Comparison with Re-implemented Baselines on Identical Splits and Continuous 6-Class Streams}
 \label{tab:baselines}
 \renewcommand{\arraystretch}{1.15}
-\setlength{\tabcolsep}{4.8pt}
-\begin{tabular}{@{}llccccccc@{}}
+\setlength{\tabcolsep}{2.4pt}
+\scriptsize
+\begin{tabular}{@{}llccccccccc@{}}
 \toprule
-\textbf{Method} & \textbf{Paradigm / Venue} & \textbf{Flash (FP32)} & \textbf{LOSO} & \textbf{Cross-Loc.} & \textbf{\texttt{Test-A}} & \textbf{\texttt{Room-B}} & \textbf{D$\rightarrow$E (CL / TA / RB)} & \textbf{FA/h (CL / TA / RB)} \\
+\textbf{Method} & \textbf{Paradigm / Source} & \textbf{Flash (FP32)} & \textbf{Seeds} & \textbf{$d$} & \textbf{LOSO} & \textbf{Cross-Loc.} & \textbf{\texttt{Test-A}} & \textbf{\texttt{Room-B}} & \textbf{D$\rightarrow$E (\%)} & \textbf{FA/h} \\
 \midrule
-B1: RT-Fall (1-RX) & Phys. + RBF-SVM (\textit{TMC'17}) & $<$200 KB & 0.464 & 0.444 & 0.456 & 0.319 & 49.8\% / 55.3\% / 54.7\% & 102.2 / 145.9 / 78.0 \\
-B2: SenseFi ResNet1D & 1-stage DL (\textit{Patterns'23}) & 444.1 KB & 0.591 & 0.500 & 0.572 & 0.331 & 23.1\% / 22.4\% / 26.6\% & 28.4 / 26.9 / 66.0 \\
-B3: Causal CNN-GRU & Seq. GRU, $d$=10 s (\textit{TMC'19}) & 1,079.0 KB & 0.904$^{\ast}$ & 0.814 & 0.912 & \textbf{0.473} & 0.5\% / \textbf{0.0\%} / \textbf{0.4\%} & 4.2 / 0.8 / \textbf{12.6} \\
-B4a: Global MK-MMD & 0-shot UDA (\textit{TMC'25}) & 265.6 KB & --- & 0.545 & --- & 0.281 & 25.0\% / --- / 11.4\% & 13.1 / --- / 50.5 \\
-B4b: KNN-MMD & 1-shot UDA (\textit{TMC'25}) & 265.6 KB$^{\dagger}$ & --- & 0.491 & --- & 0.336 & 25.0\% / --- / 18.5\% & 39.0 / --- / 52.3 \\
-\textit{CSI-BERT2 (ref.)} & \textit{Transformer (TMC'25)} & \textit{21.8 MB} & \multicolumn{6}{c}{\textit{Infeasible on ESP32-S3 (512 KB SRAM, 515.9 MFLOPs/1 s); in-domain 90/10 only}} \\
+B1: RT-Fall (1-RX) & RBF-SVM (\textit{TMC'17}) & $<$200 KB & 1 & 0 s & 0.464 & 0.444 & 0.456 & 0.319 & 49.8/55.3/54.7 & 102.2/145.9/78.0 \\
+B2: SenseFi ResNet1D & 1-stage DL (\textit{Patterns'23}) & 444.1 KB & 1 & 0 s & 0.591 & 0.500 & 0.572 & 0.331 & 23.1/22.4/26.6 & 28.4/26.9/66.0 \\
+B3: Causal CNN-GRU & GRU variant (ours) & 1,079.0 KB & 5$^{\ast}$ & 10 s & 0.904$^{\ast}$ & 0.814 & 0.912 & \textbf{0.473} & 0.5/\textbf{0.0}/\textbf{0.4} & 4.2/0.8/\textbf{12.6} \\
+B4a: Global MK-MMD & 0-shot UDA (\textit{TMC'25}) & 265.6 KB & 1 & 0 s & --- & 0.545 & --- & 0.281 & 25.0/---/11.4 & 13.1/---/50.5 \\
+B4b: KNN-MMD & 1-shot UDA (\textit{TMC'25}) & 265.6 KB$^{\dagger}$ & 1 & 0 s & --- & 0.491 & --- & 0.336 & 25.0/---/18.5 & 39.0/---/52.3 \\
+\textit{CSI-BERT2 (ref.)} & \textit{Transformer (TMC'25)} & \textit{21.8 MB} & \multicolumn{8}{c}{\textit{FP32 exceeds the 16 MB Flash (515.9 MFLOPs/1 s); not re-run}} \\
 \midrule
-\textbf{\texttt{CausalWiHAR-Ens5}} & \textbf{Proposed ($K$=5, $d$=10 s)} & \textbf{779.2 KB}$^{\S}$ & \textbf{0.935} & \textbf{0.864} & \textbf{0.914} & 0.431$^{\ddagger}$ & \textbf{0.2\% / 0.0\% / 0.4\%} & \textbf{3.5 / 0.4} / 13.2 \\
+\textbf{\texttt{CausalWiHAR-Ens5}} & \textbf{Proposed} & \textbf{779.2 KB}$^{\S}$ & \textbf{5} & \textbf{10 s} & \textbf{0.935} & \textbf{0.864} & \textbf{0.914} & 0.431$^{\ddagger}$ & \textbf{0.2/0.0/0.4} & \textbf{3.5/0.4}/13.2 \\
 \bottomrule
-\multicolumn{9}{@{}l@{}}{\footnotesize $^{\ast}$B3 LOSO uses $K=3$ seeds (other B3 splits and \texttt{CausalWiHAR-Ens5} use $K=5$). $^{\dagger}$Backbone adapted to ResNet1D (original KNN-MMD uses ResNet18, 44.8 MB).} \\
-\multicolumn{9}{@{}l@{}}{\footnotesize $^{\S}$252.4 KB after INT8 PTQ (3.17$\times$ compression, zero F1 loss on \texttt{Test-A}). $^{\ddagger}$With \texttt{Frozen BN} (A2), \texttt{CausalWiHAR} achieves 0.510 Macro-F1 on \texttt{Room-B}.}
+\multicolumn{11}{@{}p{\textwidth}@{}}{\footnotesize B1, B2, B4: adapted re-implementations. B3 replaces BD-TCN with a GRU and shares CD-CNN and PTCM. $d$: extra wait beyond the 9-s window. D$\rightarrow$E and FA/h (labeled windows only) are listed as CL\,/\,TA\,/\,RB.} \\
+\multicolumn{11}{@{}p{\textwidth}@{}}{\footnotesize $^{\ast}$B3 LOSO uses $K=3$ seeds (\texttt{CausalWiHAR-Ens3}: 0.928; other B3 splits and \texttt{CausalWiHAR-Ens5} use $K=5$).} \\
+\multicolumn{11}{@{}p{\textwidth}@{}}{\footnotesize $^{\dagger}$Backbone adapted to ResNet1D (original KNN-MMD uses ResNet18, 44.8 MB).} \\
+\multicolumn{11}{@{}p{\textwidth}@{}}{\footnotesize $^{\S}$252.4 KB after INT8 PTQ (3.17$\times$ compression, zero F1 loss on \texttt{Test-A}). $^{\ddagger}$With \texttt{Frozen BN} (A2), \texttt{CausalWiHAR} achieves 0.510 Macro-F1 on \texttt{Room-B}.}
 \end{tabular}
 \end{table*}

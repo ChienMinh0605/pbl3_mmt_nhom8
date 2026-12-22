@@ -26,7 +26,7 @@ OUT_DIR = Path(__file__).resolve().parent
 # Restrained, print-safe IEEE Transactions palette
 BLUE = "#1F4E79"       # Proposed (CausalWiHAR)
 BLUE_LIGHT = "#EBF2F8"
-RED = "#B83A2D"        # FALL / 500 ms budget / SRAM limit
+RED = "#B83A2D"        # FALL / 500 ms budget / Flash limit
 RED_LIGHT = "#FBECEB"
 GREEN = "#2B6E5C"      # LIE_DOWN / PTCM / D->E=0
 GREEN_LIGHT = "#E9F4F0"
@@ -284,16 +284,16 @@ def make_fig5():
     style_ieee_ax(ax1, y_grid=True, x_grid=True)
     ax1.set_xscale("log")
 
-    # Subtle infeasible region (> 2.5 MB) with faint hatch (IEEE print-safe)
-    ax1.axvspan(2500, 120000, facecolor="#F5EAEA", hatch="///", edgecolor="#DDBDBD",
+    # Region beyond the 16 MB Flash of the ESP32-S3 N16R8, faint hatch (print-safe)
+    ax1.axvspan(16384, 120000, facecolor="#F5EAEA", hatch="///", edgecolor="#DDBDBD",
                 linewidth=0.0, alpha=0.55, zorder=0)
-    ax1.axvline(2500, color=RED, linestyle=":", linewidth=1.0, zorder=1)
+    ax1.axvline(16384, color=RED, linestyle=":", linewidth=1.0, zorder=1)
     ax1.axvline(21800, color=RED, linestyle="--", linewidth=0.95, zorder=1)
     ax1.axvline(44800, color=BLACK, linestyle="-.", linewidth=0.9, zorder=1)
 
     ax1.text(
-        18000, 0.415, "CSI-BERT2\n(21.8 MB, 515.9 MFLOPs)",
-        ha="right", va="bottom", fontsize=6.6, color=RED, rotation=90,
+        23200, 0.415, "CSI-BERT2\n(21.8 MB, 515.9 MFLOPs)",
+        ha="left", va="bottom", fontsize=6.6, color=RED, rotation=90,
         bbox=dict(boxstyle="square,pad=0.10", facecolor="#F5EAEA", edgecolor="none", alpha=0.90),
     )
     ax1.text(
@@ -302,7 +302,7 @@ def make_fig5():
         bbox=dict(boxstyle="square,pad=0.10", facecolor="#F5EAEA", edgecolor="none", alpha=0.90),
     )
     ax1.text(
-        17500, 0.918, "Exceeds ESP32-S3\n512 KB SRAM budget",
+        45300, 0.918, "FP32 exceeds\n16 MB Flash",
         ha="center", va="center", fontsize=6.9, color=RED,
         bbox=dict(boxstyle="square,pad=0.22", facecolor="white", edgecolor=RED, linewidth=0.65),
     )

@@ -15,7 +15,8 @@
   - **`LOSO Room-A`:** kiểm từng buổi trong 18 buổi với tập huấn luyện 17 buổi còn lại.
   - **`Cross-Location` (`Loc-A1 ↔ Loc-A2`):** huấn luyện trên 1 vị trí và kiểm zero-shot trên vị trí còn lại (đo khả năng tổng quát hóa sang vị trí và thứ tự kịch bản chưa từng thấy).
   - **`Cross-Room` (`Room-A → Room-B`):** huấn luyện trên `Room-A` và kiểm zero-shot trên 13 buổi `Room-B`.
-  - **100% nhân quả có giới hạn (bounded lookahead):** không sử dụng thông tin tương lai vượt quá ngưỡng độ trễ khai báo (`d=10s` chuẩn hoặc `d=6s` nhanh).
+  - **Nhân quả có giới hạn (bounded lookahead, `d=10s` chuẩn hoặc `d=6s` nhanh):** `CD-CNN + Causal AdaBN` và `BD-TCN` không dùng thông tin vượt quá `d`. Riêng `PTCM` khi chấm offline có thể tinh chỉnh kết luận bằng sự kiện kế tiếp, nên có thêm phép **mô phỏng online đủ chuỗi** chỉ dùng dữ liệu đến `t + d` (mục 7.4).
+  - **Báo nhầm `/h`** trong các bảng tính trên phần dòng **có nhãn**; số tính trên toàn dòng của `Test-A` ở mục 7.4.
 
 ---
 
@@ -51,7 +52,7 @@ Cộng gộp CL10 → 6 lớp K6 (argmax trực tiếp)
 ### 2.3. Khối 3 — Suy luận chuỗi thời gian (`BD-TCN`, `51,3 KB/seed`)
 - **46 kênh nhân quả:** ngữ cảnh `PTCM` (6), `log(p10)` (10), `p10` (10), `p_EMPTY` trực tiếp từ `CD-CNN` cùng 3 thang EMA `5/15/30s` (4), `EMA(p_DOWN, 15s)` (1), trạng thái chuyển tư thế nhân quả (3), và 12 kênh động học/vật lý bất biến thang đo `kin4 + phys8` (`e_shift`, `e_rise`, `e_aft_std`, `e_width`, `e_sharp`, `e_dmin`, `d_prev3`, `d_stand`, …).
 - **Kiến trúc:** 6 tầng Depthwise-Separable Conv1D đệm trái tuyệt đối (`d = 1, 2, 4, 8, 16, 32` → tầm nhìn quá khứ `63s`), dịch trễ hữu hạn `d`.
-- **Unit test nhân quả:** **PASS** — `13.130` tham số (`51,3 KB f32`), `max|diff| = 0.0` tại `delay = 0 / 12 / 20` bước.
+- **Unit test nhân quả của `BD-TCN`:** **PASS** — `13.130` tham số (`51,3 KB f32`), `max|diff| = 0.0` tại `delay = 0 / 12 / 20` bước.
 - **Hàm mất mát:** `CE10(w^0.35) + 0,5 × Soft-Macro-F1(K6)` trên đủ 10 lớp `CL10` với 50% crop đặt tâm vào vùng động tác, sau đó cộng gộp xác suất về 6 lớp `K6` và lấy `argmax` trực tiếp (không dò ngưỡng hậu kiểm).
 
 ---
@@ -124,7 +125,7 @@ Cả 3 mức đều là **cùng một kiến trúc `CausalWiHAR`**, chỉ khác 
 
 ## 7. Kết quả kiểm cuối độc lập `Test-A` *(Holdout, 5 buổi, chấm **1 lần duy nhất**)*
 
-> **Kỷ luật khoa học:** Huấn luyện khóa cứng trên toàn bộ 18 buổi `Room-A` (`55.439` cửa sổ, `thu_nhanh/final_ct18/causalwihar_ct18_bundle.pt`), tự kiểm nhân quả `max|diff| = 0.0` và khớp đặc trưng `SI-CSI` tuyệt đối `max|diff| = 0.000e+00`, sau đó **chấm đúng 1 lần duy nhất** trên 5 buổi `Test-A` (ánh xạ `PICK_UP → BEND` trên RAM, không sửa bất kỳ file gốc nào trong `../kiem_cuoi/`, không chỉnh siêu tham số). Tổng: **40 cú `FALL`, 90 `LIE_DOWN`, 3.502 `DOWN`, 1.987 `WALK`, 1.740 `EMPTY`, 9.374 `KHAC`**.
+> **Kỷ luật khoa học:** Huấn luyện khóa cứng trên toàn bộ 18 buổi `Room-A` (`55.439` cửa sổ, `thu_nhanh/final_ct18/causalwihar_ct18_bundle.pt`), tự kiểm nhân quả `BD-TCN` `max|diff| = 0.0` và khớp đặc trưng `SI-CSI` tuyệt đối `max|diff| = 0.000e+00`, sau đó **chấm đúng 1 lần duy nhất** trên 5 buổi `Test-A` (ánh xạ `PICK_UP → BEND` trên RAM, không sửa bất kỳ file gốc nào trong `../kiem_cuoi/`, không chỉnh siêu tham số). Tổng: **40 cú `FALL`, 90 `LIE_DOWN`, 3.502 `DOWN`, 1.987 `WALK`, 1.740 `EMPTY`, 9.374 `KHAC`**.
 
 ### 7.1. Kết quả tổng hợp 5 buổi `Test-A` (`thu_nhanh/cham_kiem_cuoi_causalwihar.log`)
 
@@ -161,7 +162,19 @@ Cả 3 mức đều là **cùng một kiến trúc `CausalWiHAR`**, chỉ khác 
 | **`EMPTY`** | 0 | 0 | 36 | 0 | **1.254** | 450 |
 | **`KHAC`** | 0 | 44 | 258 | 21 | 205 | **8.846** |
 
-- **Nhận định trung thực:** `CausalWiHAR-Ens5` tổng quát hóa cực tốt sang dữ liệu thu mới độc lập ở cùng khoảng cách `4,0 m` (**`FALL 0,937`, chỉ `1` báo nhầm trên 5 buổi = `0,4/h`**, **`LIE_DOWN 0,888`**, **`DOWN 0,943`**, **`WALK 0,994`**, **`D→E = 0/3.502 = 0,0%`**; không hề có bất kỳ cửa sổ `LIE_DOWN` hay `KHAC` nào bị nhận nhầm thành `FALL`!). Điểm yếu duy nhất là `EMPTY = 0,784` (tập trung ở đúng 1 buổi `1218_0903` có `EMPTY = 0,444`, chủ yếu do nhầm giữa `EMPTY` và `KHAC` trên 2 đoạn trống ngắn — **không** phải do khác khoảng cách TX–RX).
+- **Nhận định trung thực:** `CausalWiHAR-Ens5` tổng quát hóa cực tốt sang dữ liệu thu mới độc lập ở cùng khoảng cách `4,0 m` (**`FALL 0,937`, chỉ `1` báo nhầm trên phần có nhãn của 5 buổi = `0,4/h`, xem thêm mục 7.4**, **`LIE_DOWN 0,888`**, **`DOWN 0,943`**, **`WALK 0,994`**, **`D→E = 0/3.502 = 0,0%`**; không hề có bất kỳ cửa sổ `LIE_DOWN` hay `KHAC` nào bị nhận nhầm thành `FALL`!). Điểm yếu duy nhất là `EMPTY = 0,784` (tập trung ở đúng 1 buổi `1218_0903` có `EMPTY = 0,444`, chủ yếu do nhầm giữa `EMPTY` và `KHAC` trên 2 đoạn trống ngắn — **không** phải do khác khoảng cách TX–RX).
+
+### 7.4. Mô phỏng online đủ chuỗi & báo nhầm trên toàn dòng (`CausalWiHAR-Ens5, d=10s`)
+
+> Để ra nhãn tại `t`, cả ba khối **chỉ được dùng dữ liệu đến `t + 10 s`**, giống lúc chạy thật. Mô hình khóa cứng, không chỉnh gì. Script và log: `causalwihar/experiments/mo_phong_online_testA.py`, `cham_online_testA.py`, `online_testA.log`.
+
+| Cách chạy | `FALL` | `LIE_DOWN` | `DOWN` | `WALK` | `EMPTY` | `KHAC` | **Macro F1** | `D→E` | Bắt ngã | Báo nhầm, phần có nhãn | Báo nhầm, **toàn dòng** |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Offline *(số trong các bảng)* | 0,937 | 0,888 | 0,943 | 0,994 | 0,784 | 0,940 | **0,914** | 0,0% | 38/40 | 1 (`0,4/h`) | 6 (`1,8/h`) |
+| **Online đủ chuỗi** | 0,937 | 0,860 | 0,941 | 0,994 | 0,782 | 0,938 | **0,909** | 0,0% | 38/40 | — | 6 (`1,8/h`) |
+
+- **Offline và online gần như trùng nhau:** khác nhãn `153/23.992` cửa sổ (`0,6%`), `Macro −0,005`, `FALL` không đổi; phần giảm nằm ở `LIE_DOWN` (`−0,028`) vì `PTCM` chưa kịp thấy sự kiện kế tiếp.
+- **Báo nhầm toàn dòng:** `28,9%` cửa sổ `Test-A` (`6.969/24.092`) không có nhãn nên không vào F1. Đếm cả phần này, có **6 đợt `FALL` nhầm trong ~3,3 giờ = `1,8/h`** (đợt cách cú ngã thật không quá `4 s` được coi là đúng).
 
 ---
 
@@ -179,6 +192,10 @@ Cả 3 mức đều là **cùng một kiến trúc `CausalWiHAR`**, chỉ khác 
 | **`A2: Frozen BN (d=10s)`** | **`0,590`** (`0,475/0,779`) | `0,000` | **`0,633`** | **`0,764`** | **`0,628`** | `0,444` | **`0,510`** | `6,8%` | **`0,719`** | **`67/78`** · `80 (15,3/h)` |
 
 - **Phát hiện quan trọng cho mục Discussion / Limitations:** Khi chuyển sang phòng hoàn toàn mới với phân phối `WALK` rất dày, `Causal AdaBN` giữ an toàn tuyệt đối **`D→E = 0,4%`** và cứu được `LIE_DOWN` (`0,140` vs `0,000`), **nhưng** tự động kéo thống kê BN theo lô `WALK` làm nhầm `10.419/16.346` cửa sổ `WALK` thành `KHAC` (`WALK = 0,379` vs **`0,764`** khi dùng `Frozen BN`, `Macro 0,431` vs **`0,510`**, `FALL 52/78` vs **`67/78`**). Điều này cho thấy bài toán chéo phòng zero-shot cần cơ chế thích nghi BN có điều tiết/cổng khóa hoặc 1 ít dữ liệu hiệu chuẩn phòng mới.
+
+### 8.1. Hạn chế (dùng cho mục Limitations của paper)
+- **Một người thực hiện:** toàn bộ dữ liệu huấn luyện `Room-A` và `Test-A` do cùng một người thực hiện; chưa có phép thử riêng cho người khác trong cùng phòng. `Room-B` đổi nhiều yếu tố cùng lúc nên không tách được riêng ảnh hưởng của người thực hiện.
+- **Chéo phòng zero-shot còn yếu** (`Macro 0,431`, `Frozen BN 0,510`): cần ít dữ liệu hiệu chuẩn phòng mới hoặc cơ chế khóa/mở `AdaBN`.
 
 ---
 
@@ -207,29 +224,30 @@ Cả 3 mức đều là **cùng một kiến trúc `CausalWiHAR`**, chỉ khác 
 
 ---
 
-## 10. Bảng so sánh toàn diện với các Baseline quốc tế (`B1–B4`, `TN_LUOI=6L`)
+## 10. Bảng so sánh với các baseline cài lại (`B1–B4`, `TN_LUOI=6L`)
 
 > Tất cả các baseline chạy trong `baselines/` trên **cùng dữ liệu, cùng chia split, cùng dòng liên tục `TN_LUOI=6L` (gồm `PAUSE`), cùng 6 lớp `K6`**. Các log gốc: `baselines/run_b1.log` .. `baselines/run_b4.log`.
+> `B1`, `B2`, `B4` là **bản cài lại có điều chỉnh** (1 ăng-ten, mạng gọn), không phải bản gốc của tác giả. Cột `Seed` là số mô hình gộp; cột `Trễ d` là thời gian chờ thêm ngoài cửa sổ `9 s`. `CSI-BERT2`: `21,8 MB` tính từ `5,45M` tham số × 4 byte.
 
-| Mô hình | Trường phái / Nguồn | Kích thước (`FP32`) | `LOSO Room-A` (`FALL / LIE`) | `Cross-Location` (`FALL / LIE`) | `Test-A` 5s (`FALL / LIE`) | `Room-B` 13s (`FALL / LIE`) | `D→E` (`CL / TA / RB`) | Nhầm `/h` (`CL / TA / RB`) |
-|---|---|---:|---|---|---|---|---|---|
-| **`B1: RT-Fall`** *(1-RX adapted)* | Vật lý + `RBF-SVM` (*TMC'17*) | `< 200 KB` (17 feat) | `0,464` (`0,304 / 0,252`) | `0,444` (`0,247 / 0,249`) | `0,456` (`0,210 / 0,264`) | `0,319` (`0,189 / 0,060`) | `49,8% / 55,3% / 54,7%` | `102,2 / 145,9 / 78,0` |
-| **`B2: SenseFi ResNet1D`** | DL 1 tầng cửa sổ `9s` (*Patterns'23*) | `444,1 KB` | `0,591` (`0,575 / 0,444`) | `0,500` (`0,337 / 0,223`) | `0,572` (`0,378 / 0,509`) | `0,331` (`0,251 / 0,018`) | `23,1% / 22,4% / 26,6%` | `28,4 / 26,9 / 66,0` |
-| **`B3: Causal CNN-GRU`** *(d=10s)* | Chuỗi hồi quy thay `BD-TCN` (*TMC'19*) | `1.079,0 KB` (`K=5`)* | `0,904` (`0,900 / 0,829`)* | `0,814` (`0,812 / 0,481`) | `0,912` (`0,921 / 0,874`) | `0,473` (`0,496 / 0,087`) | `0,5% / 0,0% / 0,4%` | `4,2 / 0,8 / 12,6` |
-| **`B4a: Global MK-MMD`** *(0-shot trans.)* | UDA toàn cục (*TMC'25*) | `265,6 KB` (`Res18*: 44,8 MB`) | — | `0,545` (`0,385 / 0,334`) | — | `0,281` (`0,142 / 0,033`) | `25,0% / — / 11,4%` | `13,1 / — / 50,5` |
-| **`B4b: KNN-MMD`** *(1-shot trans.)* | UDA cục bộ + toàn cục (*TMC'25*) | `265,6 KB` (`Res18*: 44,8 MB`) | — | `0,491` (`0,288 / 0,258`) | — | `0,336` (`0,218 / 0,053`) | `25,0% / — / 18,5%` | `39,0 / — / 52,3` |
-| *`CSI-BERT2` (đối chiếu)* | Foundation Transformer (*TMC'25*) | **`21,8 MB`** (`515,9 MFLOPs`) | *Không vừa SRAM 512 KB* | *Chỉ chia 90/10 in-domain* | — | — | — | — |
-| `CausalWiHAR-Single` (`K=1`) | **Đề xuất** (`d=10s`) | **`156,5 KB`** | `0,915±0,007` (`0,924/0,851`) | `0,836±0,009` (`0,837/0,610`) | `0,904±0,012` (`0,894/0,865`) | `0,330` (`0,466/0,039`) | `0,2% / 0,0% / 0,1%` | `3,8 / 0,4 / 14,9` |
-| `CausalWiHAR-Ens3` (`K=3`) | **Đề xuất** (`d=10s`) | **`467,9 KB`** | `0,928` (`0,938 / 0,871`) | `0,847` (`0,856 / 0,628`) | **`0,922`** (`0,923 / 0,881`) | `0,421` (`0,554 / 0,083`) | `0,2% / 0,0% / 0,0%` | `4,3 / 0,4 / 12,2` |
-| **`CausalWiHAR-Ens5` ★** | **Đề xuất** (`d=10s`) | **`779,2 KB`** (`252,4 KB INT8`) | **`0,935`** (`0,943 / 0,879`) | **`0,864`** (`0,875 / 0,657`) | **`0,914`** (`0,937 / 0,888`) | **`0,431`** (`0,547 / 0,140`) | **`0,2% / 0,0% / 0,4%`** | **`3,5 / 0,4 / 13,2`** |
-| *`CausalWiHAR (Frozen BN)`* | *Ablation `A2` (`K=5, d=10s`)* | `779,2 KB` | `0,915` (`0,956 / 0,875`) | `0,826` (`0,823 / 0,579`) | `0,908` (`0,911 / 0,872`) | **`0,510`** (`0,590 / 0,000`) | `0,2% / 0,2% / 6,8%` | `5,2 / 1,3 / 15,3` |
+| Mô hình | Trường phái / Nguồn | Kích thước (`FP32`) | Seed | Trễ `d` | `LOSO Room-A` (`FALL / LIE`) | `Cross-Location` (`FALL / LIE`) | `Test-A` 5s (`FALL / LIE`) | `Room-B` 13s (`FALL / LIE`) | `D→E` (`CL / TA / RB`) | Nhầm `/h` (`CL / TA / RB`) |
+|---|---|---:|---:|---:|---|---|---|---|---|---|
+| **`B1: RT-Fall`** *(1-RX adapted)* | Vật lý + `RBF-SVM` (*TMC'17*) | `< 200 KB` (17 feat) | `1` | `0 s` | `0,464` (`0,304 / 0,252`) | `0,444` (`0,247 / 0,249`) | `0,456` (`0,210 / 0,264`) | `0,319` (`0,189 / 0,060`) | `49,8% / 55,3% / 54,7%` | `102,2 / 145,9 / 78,0` |
+| **`B2: SenseFi ResNet1D`** | DL 1 tầng cửa sổ `9s` (*Patterns'23*) | `444,1 KB` | `1` | `0 s` | `0,591` (`0,575 / 0,444`) | `0,500` (`0,337 / 0,223`) | `0,572` (`0,378 / 0,509`) | `0,331` (`0,251 / 0,018`) | `23,1% / 22,4% / 26,6%` | `28,4 / 26,9 / 66,0` |
+| **`B3: Causal CNN-GRU`** *(d=10s)* | Biến thể của nhóm: GRU thay `BD-TCN` | `1.079,0 KB` (`K=5`)* | `5`* | `10 s` | `0,904` (`0,900 / 0,829`)* | `0,814` (`0,812 / 0,481`) | `0,912` (`0,921 / 0,874`) | `0,473` (`0,496 / 0,087`) | `0,5% / 0,0% / 0,4%` | `4,2 / 0,8 / 12,6` |
+| **`B4a: Global MK-MMD`** *(0-shot trans.)* | UDA toàn cục (*TMC'25*) | `265,6 KB` (`Res18*: 44,8 MB`) | `1` | `0 s` | — | `0,545` (`0,385 / 0,334`) | — | `0,281` (`0,142 / 0,033`) | `25,0% / — / 11,4%` | `13,1 / — / 50,5` |
+| **`B4b: KNN-MMD`** *(1-shot trans.)* | UDA cục bộ + toàn cục (*TMC'25*) | `265,6 KB` (`Res18*: 44,8 MB`) | `1` | `0 s` | — | `0,491` (`0,288 / 0,258`) | — | `0,336` (`0,218 / 0,053`) | `25,0% / — / 18,5%` | `39,0 / — / 52,3` |
+| *`CSI-BERT2` (đối chiếu)* | Foundation Transformer (*TMC'25*) | **`21,8 MB`** (`515,9 MFLOPs`) | — | — | *FP32 vượt Flash 16 MB; không chạy lại* | *Chỉ chia 90/10 in-domain* | — | — | — | — |
+| `CausalWiHAR-Single` (`K=1`) | **Đề xuất** (`d=10s`) | **`156,5 KB`** | `1` | `10 s` | `0,915±0,007` (`0,924/0,851`) | `0,836±0,009` (`0,837/0,610`) | `0,904±0,012` (`0,894/0,865`) | `0,330` (`0,466/0,039`) | `0,2% / 0,0% / 0,1%` | `3,8 / 0,4 / 14,9` |
+| `CausalWiHAR-Ens3` (`K=3`) | **Đề xuất** (`d=10s`) | **`467,9 KB`** | `3` | `10 s` | `0,928` (`0,938 / 0,871`) | `0,847` (`0,856 / 0,628`) | **`0,922`** (`0,923 / 0,881`) | `0,421` (`0,554 / 0,083`) | `0,2% / 0,0% / 0,0%` | `4,3 / 0,4 / 12,2` |
+| **`CausalWiHAR-Ens5` ★** | **Đề xuất** (`d=10s`) | **`779,2 KB`** (`252,4 KB INT8`) | **`5`** | **`10 s`** | **`0,935`** (`0,943 / 0,879`) | **`0,864`** (`0,875 / 0,657`) | **`0,914`** (`0,937 / 0,888`) | **`0,431`** (`0,547 / 0,140`) | **`0,2% / 0,0% / 0,4%`** | **`3,5 / 0,4 / 13,2`** |
+| *`CausalWiHAR (Frozen BN)`* | *Ablation `A2` (`K=5, d=10s`)* | `779,2 KB` | `5` | `10 s` | `0,915` (`0,956 / 0,875`) | `0,826` (`0,823 / 0,579`) | `0,908` (`0,911 / 0,872`) | **`0,510`** (`0,590 / 0,000`) | `0,2% / 0,2% / 6,8%` | `5,2 / 1,3 / 15,3` |
 
-*(\* `B3`: dùng `CD-CNN + PTCM` `522,0 KB` + `5 × GRU(46→48×2→10)` `557,0 KB` = `1.079,0 KB` ở `K=5`; riêng cột `LOSO Room-A` chạy `K=3` để tiết kiệm thời gian. Cả `GRU` lẫn `BD-TCN` đều vượt unit test nhân quả `max|diff| = 0.0`. `B4` dùng backbone thu gọn `ResNet1D (265,6 KB)` cho công bằng trên CPU; bản gốc `KNN-MMD` dùng `ResNet18 44,8 MB`.)*
+*(\* `B3`: dùng `CD-CNN + PTCM` `522,0 KB` + `5 × GRU(46→48×2→10)` `557,0 KB` = `1.079,0 KB` ở `K=5`; riêng cột `LOSO Room-A` chạy `K=3` để tiết kiệm thời gian. Cả `GRU` lẫn `BD-TCN` đều vượt unit test nhân quả của Khối 3 `max|diff| = 0.0`; `FA/h` tính trên phần có nhãn cho mọi mô hình. `B4` dùng backbone thu gọn `ResNet1D (265,6 KB)` cho công bằng trên CPU; bản gốc `KNN-MMD` dùng `ResNet18 44,8 MB`.)*
 
 ### Nhận định khoa học cốt lõi cho Paper
-1. **Vượt trội toàn diện trước các phương pháp cổ điển & DL chuẩn (`B1`, `B2`, `B4`):** trên `Cross-Location (Loc-A1 ↔ Loc-A2)`, **`CausalWiHAR-Ens5` (`0,864`)** vượt `B1` (`+0,420`), `B2` (`+0,364`), `B4a` (`+0,319`), và `B4b` (`+0,373`), đồng thời giảm `D→E` từ **`23–55%` xuống `0,2%`** và báo nhầm `FA/h` từ **`13–146/h` xuống `0,4–3,5/h`**.
-2. **Thắng áp đảo cả bản `Causal GRU` nặng hơn (`B3`):** riêng Khối 3 **`BD-TCN` (`51,3 KB/seed`) nhỏ hơn `2,17×` so với `GRU` (`111,4 KB/seed`)** nhưng vẫn vượt **`+0,050` Macro (`+0,063 FALL`, `+0,176 LIE`)** trên `Cross-Location`, **`+0,031`** trên `LOSO Room-A` (`Ens5` vs `K3`), và vượt trên mọi chỉ số chính ở `Test-A` (`FALL 0,937` vs `0,921`, `FA 0,4` vs `0,8/h`).
-3. **Độ khó thực sự của `Cross-Room` zero-shot (`Room-B`, 13 buổi):** tất cả các baseline độc lập (`B1`, `B2`, `B4a`, `B4b`) đều sập về **`0,281–0,336` Macro** (`FALL 0,142–0,251`, `FA = 50–78/h`, `D→E = 11–55%`). Ngược lại, **`CausalWiHAR-Ens5` đạt `0,431` (`FALL 0,547`, `D→E = 0,4%`)** và bản `Frozen BN (A2)` đạt **`0,510` (`FALL 0,590 [67/78]`, `WALK 0,764`)** — chứng minh thiết kế đặc trưng vật lý + `PTCM` + `BD-TCN` giữ độ bền vượt xa các baseline hiện hành.
+1. **Vượt rõ các phương pháp cổ điển & DL chuẩn (`B1`, `B2`, `B4`):** trên `Cross-Location (Loc-A1 ↔ Loc-A2)`, **`CausalWiHAR-Ens5` (`0,864`)** vượt `B1` (`+0,420`), `B2` (`+0,364`), `B4a` (`+0,319`), và `B4b` (`+0,373`), đồng thời giảm `D→E` từ **`23–55%` xuống `0,2%`** và báo nhầm `FA/h` từ **`13–146/h` xuống `0,4–3,5/h`**.
+2. **So với `Causal CNN-GRU` (`B3`, đối thủ mạnh nhất):** `CausalWiHAR` gọn hơn (`779,2` so với `1.079,0 KB`; riêng Khối 3 `51,3` so với `111,4 KB/seed`, nhỏ hơn `2,17×`) và **tốt hơn khi đổi vị trí** (`Cross-Location +0,050 Macro`, `+0,063 FALL`, `+0,176 LIE`) và trên `LOSO` (`+0,024` khi cùng `K=3`: `0,928` so với `0,904`). Trên `Test-A` hai bên **tương đương** (`0,914` so với `0,912`); trên `Room-B` bản `AdaBN` **thấp hơn** `GRU` (`0,431` so với `0,473`), còn `Frozen BN` đạt `0,510`.
+3. **Độ khó thực sự của `Cross-Room` zero-shot (`Room-B`, 13 buổi):** tất cả các baseline độc lập (`B1`, `B2`, `B4a`, `B4b`) đều sập về **`0,281–0,336` Macro** (`FALL 0,142–0,251`, `FA = 50–78/h`, `D→E = 11–55%`). Ngược lại, **`CausalWiHAR-Ens5` đạt `0,431` (`FALL 0,547`, `D→E = 0,4%`)** và bản `Frozen BN (A2)` đạt **`0,510` (`FALL 0,590 [67/78]`, `WALK 0,764`)** — cao hơn 4 baseline độc lập này; riêng `B3` (dùng chung `CD-CNN + PTCM`) đạt `0,473`. Mức tuyệt đối vẫn thấp, xem mục 8.1.
 
 ---
 

@@ -25,7 +25,7 @@ Thư mục này tổng hợp đầy đủ tài liệu, bộ hình chuẩn IEEE, 
 - **Thiết lập phần cứng:** `ESP32-C3 TX ↔ ESP32-S3 RX` (`2,4 GHz`, `20 MHz`, `52` sóng mang LLTF, `100 Hz`, TX–RX **`4,0 m`**).
 - **`Room-A` — `LOSO` (18 buổi):** `Macro-F1 = 0,935` (`FALL = 0,943`, `LIE_DOWN = 0,879`, `D→E = 0,0%`, báo nhầm `1,0/h`).
 - **`Room-A` — `Cross-Location` (`Loc-A1 ↔ Loc-A2`):** `Macro-F1 = 0,864` (`FALL = 0,875`, `LIE_DOWN = 0,657`, `D→E = 0,2%`, `3,5/h`).
-- **`Test-A` — Holdout độc lập (5 buổi):** `Macro-F1 = 0,914` (`FALL = 0,937 [38/40, P = 0,993, FA = 0,4/h]`, `LIE_DOWN = 0,888`, `WALK = 0,994`, `D→E = 0,0% [0/3.502]`).
+- **`Test-A` — Holdout độc lập (5 buổi):** `Macro-F1 = 0,914` (`FALL = 0,937 [38/40, P = 0,993, FA = 0,4/h trên phần có nhãn, 1,8/h trên toàn dòng]`, `LIE_DOWN = 0,888`, `WALK = 0,994`, `D→E = 0,0% [0/3.502]`); mô phỏng online đủ chuỗi: `Macro-F1 = 0,909`, `FALL = 0,937`.
 - **`Room-B` — Chéo phòng zero-shot (13 buổi):** `Macro-F1 = 0,431` (`FALL = 0,547`, `D→E = 0,4%`); bản `Frozen BN (A2)` đạt `0,510` (`FALL = 0,590 [67/78]`, `WALK = 0,764`), vượt toàn bộ baseline độc lập `B1/B2/B4` (`0,281–0,336`).
 - **Triển khai ESP32-S3 N16R8 (`240 MHz`):**
   - Dung lượng: `156,5 KB` (`-Single`), `779,2 KB` (`-Ens5 FP32`), **`252,4 KB` (`-Ens5 INT8`, giảm `3,17×`)**.
