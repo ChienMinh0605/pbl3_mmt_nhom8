@@ -87,6 +87,6 @@ Chi tiết số liệu, bảng so sánh baseline `B1–B4` và phân tích thàn
 
 | Họ và tên | Phụ trách |
 |---|---|
-| **Lê Minh Chiến**<br>*(Leader)* | Định hướng đề tài và điều phối tiến độ chung; thiết kế kiến trúc và thuật toán **`CausalWiHAR`**; xây dựng pipeline huấn luyện, đánh giá và đối chứng baseline; phát triển firmware suy luận thời gian thực trên **ESP32-S3**, dashboard trực quan; tổng hợp kết quả và biên tập chính bài báo cuối kỳ |
-| **Nguyễn Quang Phúc** | Thiết kế kịch bản thực nghiệm và thu thập bộ dữ liệu Wi-Fi CSI (`Room-A`, `Test-A`); kiểm tra chất lượng và gán nhãn dữ liệu; phối hợp kiểm thử phần cứng `TX–RX` và hỗ trợ hoàn thiện bài báo |
-| **Nguyễn Thị Hà Tiên** | Triển khai và kiểm thử firmware thu/phát CSI trên **ESP32-C3 / ESP32-S3**; chuẩn bị môi trường đo thực nghiệm, kiểm tra độ ổn định liên kết không dây; hỗ trợ tài liệu kỹ thuật và bài báo cuối kỳ |
+| **Lê Minh Chiến**<br>*(Leader)* | Thiết kế thuật toán **`CausalWiHAR`** và pipeline huấn luyện, đánh giá; triển khai mô hình lên **ESP32-S3**; thu dữ liệu chéo phòng `Room-B`; viết phần Phương pháp và Kết quả của bài báo |
+| **Nguyễn Quang Phúc** | Thiết kế kịch bản và xây dựng công cụ thu tự động có hướng dẫn giọng nói; thu và gán nhãn bộ dữ liệu `Room-A`, `Test-A`; kiểm tra chất lượng dữ liệu, bố trí phòng đo; viết phần Hệ thống, Dữ liệu và Hạn chế của bài báo |
+| **Nguyễn Thị Hà Tiên** | Xây dựng firmware thu/phát CSI ban đầu (**ESP32-C3 / ESP32-S3**) và bước xử lý CSI đầu tiên; kiểm thử liên kết TX–RX, chuẩn bị demo trên board; tổng hợp tài liệu tham khảo, viết phần Giới thiệu và Nghiên cứu liên quan; phụ trách slide bảo vệ |
