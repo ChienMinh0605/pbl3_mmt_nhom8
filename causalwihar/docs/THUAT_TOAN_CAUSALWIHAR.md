@@ -35,7 +35,7 @@
 - **Cách đọc 3 chỉ số an toàn quan trọng:**
   - **`D→E`**: tỉ lệ người đang **nằm bất động (`DOWN`)** bị nhận nhầm thành **phòng trống (`EMPTY`)**. Ở bản chốt là **`0,0%` trên `LOSO`**, **`0,2%` trên `Cross-Location`** — cực kỳ an toàn!
   - **`EMP(c)`**: điểm F1 của `EMPTY` khi xác nhận ổn định qua cửa sổ `20s`.
-  - **`Ngã bắt / Báo nhầm (`/h`)`**: trong tổng số **144 cú ngã thật**, bắt được **136/144** (`LOSO`) và **130/144** (`Cross-Location`), trung bình 1 giờ chỉ báo nhầm `1,0` lần (`LOSO`) / `3,5` lần (`Cross-Location`).
+  - **`Ngã bắt / Báo nhầm (`/h`)`**: trong tổng số **144 cú ngã thật**, bắt được **136/144** (`LOSO`) và **130/144** (`Cross-Location`), trung bình 1 giờ báo nhầm `1,0` lần (`LOSO`) / `3,5` lần (`Cross-Location`), tính trên phần dòng có nhãn.
 - **Độ ổn định theo từng buổi (`CausalWiHAR-Ens5, d=10s`):**
   - `LOSO Room-A`: `min = 0,811 | median = 0,943 | max = 0,980` (tốt nhất `A2:1216_1020`, yếu nhất `A1:1214_1621`).
   - `Cross-Location`: `min = 0,728 | median = 0,857 | max = 0,926` (tốt nhất `A1:1213_0846`, yếu nhất `A1:1214_1621`).
@@ -108,7 +108,8 @@ X^{(1)}_{\tau} = X^{(2)}_{\tau}\ \forall \tau \le t_0 + d \implies \max_{t \le t
 $$
 
   - Tại sao lại có **`d = 10s`** (hoặc `6s`)? Vì cửa sổ `9s` bản thân đã cần `+6s` sau mốc đầu cửa sổ, và các khối sau cần thêm thời gian để xem **người đó nằm yên hay đứng dậy** sau cú va chạm.
-- **Unit test nhân quả (`max|diff| = 0.0`):** ta lấy một chuỗi ngẫu nhiên `x1`, rồi **cộng `+10.0`** (phá nhiễu cực mạnh) vào toàn bộ dữ liệu sau mốc `t0 + d`. Đưa cả `x1` và `x2` qua mô hình và kiểm tra `(Eq. 3)`. Sai khác tuyệt đối lớn nhất **`max|diff| == 0.0`** chứng minh **0% rò rỉ tương lai**!
+- **Unit test nhân quả của `BD-TCN` (`max|diff| = 0.0`):** ta lấy một chuỗi ngẫu nhiên `x1`, rồi **cộng `+10.0`** (phá nhiễu cực mạnh) vào toàn bộ dữ liệu sau mốc `t0 + d`. Đưa cả `x1` và `x2` qua mô hình và kiểm tra `(Eq. 3)`. Sai khác tuyệt đối lớn nhất **`max|diff| == 0.0`** chứng minh **`BD-TCN` không rò rỉ tương lai**.
+- **Còn `PTCM`?** Khi chấm offline, `PTCM` có thể sửa kết luận sau khi thấy sự kiện kế tiếp, tức là nhìn xa hơn `d`. Vì vậy ta chạy thêm **mô phỏng online đủ chuỗi** trên `Test-A`: tại mỗi `t`, cả 3 khối chỉ được dùng dữ liệu đến `t + 10 s`. Kết quả `Macro 0,909` (offline `0,914`), `FALL` giữ nguyên `0,937`, `LIE_DOWN 0,860` (offline `0,888`) → chênh lệch rất nhỏ (mục 7.4 `KET_QUA.md`).
 
 ### 2.4. Bốn kỹ thuật học sâu cốt lõi trong `CausalWiHAR` (trực giác + công thức)
 
@@ -359,7 +360,7 @@ $$
 $$
 
 - **Tối ưu & tăng cường dữ liệu:** cắt đoạn `L = 512` bước (`256s`, **50%** crop đặt tâm quanh `FALL / LIE_DOWN / SIT_DOWN`), nhiễu nhẹ trực tiếp trên `log(p10)` (nhân `[0.85, 1.20]` + nhiễu Gauss `0.12` rồi `softmax` lại), `AdamW(lr=3e-3, wd=1.5e-2)`, `OneCycleLR`, `75` epoch, `bs=12`, kẹp gradient `1.0`.
-- **Lúc suy luận:** dùng `Causal AdaBN` theo lô `64s` (`128` bước, `mom=0,05`) — **đã vượt unit test nhân quả `(Eq. 3)` với `max|diff| = 0.0` tại `delay = 0 / 12 / 20` bước!**
+- **Lúc suy luận:** dùng `Causal AdaBN` theo lô `64s` (`128` bước, `mom=0,05`) — **riêng khối `BD-TCN` đã vượt unit test nhân quả `(Eq. 3)` với `max|diff| = 0.0` tại `delay = 0 / 12 / 20` bước!**
 
 ### 4.5. Ensemble (`-Single` / `-Ens3` / `-Ens5`) & Độ trễ tổng
 - Với $K \in \{1, 3, 5\}$ bản sao (seed $m = 1 \ldots K$), lấy trung bình xác suất ở **cả Khối 1 lẫn Khối 3** rồi chọn nhãn trực tiếp không cần dò ngưỡng:
@@ -405,6 +406,7 @@ Output: 6-class label y_hat(t) ∈ {FALL, LIE_DOWN, DOWN, WALK, EMPTY, KHAC}.
 3. ***"Dùng `Causal AdaBN` có bị rò rỉ dữ liệu hay gian lận không?"***
    - Không. Thứ nhất, nó hoàn toàn **không dùng nhãn**. Thứ hai, ở mỗi lô nó **dự đoán trước** rồi mới cập nhật thống kê `BN` với `momentum = 0,05` cho các lô *sau*, và tự reset ở đầu mỗi buổi.
 4. ***"Có chắc mô hình không nhìn trộm tương lai quá `d = 10s` không?"***
-   - Đã kiểm chứng tự động bằng **unit test nhân quả**: phá nhiễu `+10.0` toàn bộ dữ liệu sau `t0 + d`, đầu ra tại mọi `t ≤ t0` sai khác tuyệt đối **`max|diff| = 0.0`** tại cả `d = 0, 6s, 10s`.
+   - Có 2 lớp kiểm chứng. **(1) Unit test cho `BD-TCN`:** phá nhiễu `+10.0` toàn bộ dữ liệu sau `t0 + d`, đầu ra tại mọi `t ≤ t0` sai khác tuyệt đối **`max|diff| = 0.0`** tại cả `d = 0, 6s, 10s`.
+   - **(2) Mô phỏng online đủ chuỗi trên `Test-A`**, cả 3 khối chỉ được dùng dữ liệu đến `t + 10 s`: `Macro 0,909` so với `0,914` khi chấm offline, `FALL` giữ nguyên `0,937`, vẫn bắt `38/40` cú ngã. Phần chênh là do `PTCM` khi chấm offline được thấy thêm sự kiện kế tiếp; nói thẳng điều này nếu được hỏi.
 5. ***"Độ trễ `13s` có chấp nhận được trong thực tế phát hiện ngã không?"***
    - Trong thực tế chăm sóc người cao tuổi, mục tiêu là phát hiện **ngã xong không tự đứng dậy được** trong vòng vài chục giây. Trễ `13s` đổi lấy bắt `136/144` cú ngã, báo nhầm chỉ `1,0/h` và không nhận nhầm người nằm yên thành phòng trống (`D→E = 0,0%`). Ngoài ra nếu cần nhanh hơn, cùng kiến trúc hỗ trợ chế độ **`d = 6s`** (`~9s` trễ, `LOSO 0,912 / Cross-Location 0,845`).

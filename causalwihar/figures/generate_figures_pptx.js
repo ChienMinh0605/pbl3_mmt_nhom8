@@ -429,7 +429,7 @@ function buildSlide2(pres) {
     ],
     [
       { text: "Single: 156.5 KB  |  Ens5 FP32: 779.2 KB\nEns5 INT8: 252.4 KB (3.17×↓, 0 F1 loss on Test-A)", options: { align: "center", fill: { color: C.white }, border: [none, vSep, botR, none], fontSize: 9.3 } },
-      { text: "max|diff| = 0.0  (PASS)\nVerified at d = 0, 6, 10 s (13,130 TCN params)", options: { align: "center", fill: { color: C.white }, border: [none, vSep, botR, vSep], fontSize: 9.3 } },
+      { text: "BD-TCN: max|diff| = 0.0 at d = 0, 6, 10 s (PASS)\nFull-chain online replay on Test-A: Macro-F1 = 0.909", options: { align: "center", fill: { color: C.white }, border: [none, vSep, botR, vSep], fontSize: 9.3 } },
       { text: "146.9 – 198.7 ms / hop  (< 40% of 500 ms budget)\n114 s live TX↔RX soak: avg 191.3 ms, qdrop = 0", options: { align: "center", fill: { color: C.white }, border: [none, none, botR, vSep], fontSize: 9.3 } },
     ],
   ];
@@ -494,12 +494,12 @@ async function main() {
   buildChartSlide(
     pres,
     "fig4_confusion_matrix_testA.png",
-    "Fig. 4.  Row-normalized confusion matrix with exact window counts on the independent Test-A holdout set (5 sessions, CausalWiHAR-Ens5, d = 10 s). Macro-F1 = 0.914, FALL P = 99.3%, R = 88.7% (38/40, FA = 0.4/h), and D→E = 0.0% (0/3,502)."
+    "Fig. 4.  Row-normalized confusion matrix with exact window counts on the independent Test-A holdout set (5 sessions, CausalWiHAR-Ens5, d = 10 s). Macro-F1 = 0.914, FALL P = 99.3%, R = 88.7% (38/40, FA = 0.4/h on labeled windows), and D→E = 0.0% (0/3,502)."
   );
   buildChartSlide(
     pres,
     "fig5_esp32s3_tradeoff_latency.png",
-    "Fig. 5.  Hardware deployment analysis: (a) Cross-Location Macro-F1 vs. Flash footprint (log scale) including SRAM-infeasible references (CSI-BERT2, ResNet18); (b) measured ESP32-S3 N16R8 latency per 500 ms hop (qdrop = 0)."
+    "Fig. 5.  Hardware deployment analysis: (a) Cross-Location Macro-F1 vs. Flash footprint (log scale) with reference models whose FP32 weights exceed the 16 MB Flash (CSI-BERT2, ResNet18; not re-run); (b) measured ESP32-S3 N16R8 latency per 500 ms hop (qdrop = 0)."
   );
 
   await pres.writeFile({ fileName: OUT_PPTX });
