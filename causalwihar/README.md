@@ -9,16 +9,18 @@ Thư mục này tổng hợp đầy đủ tài liệu, bộ hình chuẩn IEEE, 
 
 | Đường dẫn | Nội dung |
 |---|---|
-| [`docs/KET_QUA.md`](docs/KET_QUA.md) | Báo cáo kết quả tổng hợp (`Room-A`, `Test-A`, `Room-B`, ablation, baseline `B1–B4`, benchmark ESP32-S3) |
+| [`docs/KET_QUA.md`](docs/KET_QUA.md) | Báo cáo kết quả tổng hợp (`Room-A`, `Test-A`, `Room-B`, ablation, baseline `B1–B4`, benchmark & thử thật ESP32-S3 `v2.0`) |
 | [`docs/THUAT_TOAN_CAUSALWIHAR.md`](docs/THUAT_TOAN_CAUSALWIHAR.md) | Giải thích lý thuyết, công thức nền tảng và kiến trúc 3 khối (`CD-CNN` + `Causal AdaBN`, `PTCM`, `BD-TCN`) |
 | [`docs/BAN_GIAO.md`](docs/BAN_GIAO.md) | Tài liệu bàn giao trạng thái dự án và các kết quả đã xác minh |
+| [`core/`](core/) | Thư viện Python lõi của thuật toán (DSP `duongbao`/`duongbao2`/`doppler`/`hinh13`, kiến trúc `CD-CNN`, `PTCM`, `BD-TCN` và tiện ích đánh giá) |
+| [`models/`](models/) | Trọng số PyTorch gốc đã huấn luyện trên 18 buổi `Room-A`: `causalwihar_ct18_bundle.pt` (PTCM + 5× BD-TCN) và `cd_cnn_ct18_sd0..4.pt` (5× CD-CNN) |
 | [`figures/`](figures/) | Bộ **5 hình chuẩn IEEE Transactions** (`CausalWiHAR_Figures.pptx` chỉnh sửa trực tiếp, `CausalWiHAR_Figures.pdf`, ảnh rời `fig1–5.{png,pdf}`, script `generate_ieee_charts.py` & `generate_figures_pptx.js`) |
 | [`tables/`](tables/) | Bộ **3 bảng chuẩn IEEE** (`IEEE_Tables.tex` chuẩn `booktabs` & `IEEE_Tables.md`): `Table I` (cấu hình & siêu tham số), `Table II` (F1 từng lớp `CausalWiHAR-Ens5`), `Table III` (so sánh baseline `B1–B4`) |
 | [`baselines/`](baselines/) | Mã nguồn và log chạy thực nghiệm 4 nhóm baseline: `B1` (*RT-Fall*), `B2` (*SenseFi ResNet1D*), `B3` (*Causal CNN-GRU*), `B4a/B4b` (*Global MK-MMD / KNN-MMD*) |
 | [`experiments/`](experiments/) | Script & log thực nghiệm chính (`CausalWiHAR`, đánh giá holdout `Test-A`, ablation & zero-shot `Room-B`) |
-| [`../firmware/causalwihar_s3/`](../firmware/causalwihar_s3/) | Firmware C thuần cho ESP32-S3 N16R8 (`v1.1`), tool export FP32/INT8, log đo phần cứng & dashboard local theo dõi trực tiếp |
+| [`../firmware/causalwihar_s3/`](../firmware/causalwihar_s3/) | Firmware C thuần cho ESP32-S3 N16R8 (`v2.0`, kèm sẵn 3 file `.bin` FP32/INT8/test_stream), tool export, log đo phần cứng & dashboard local |
 
-*(Dữ liệu thô CSI, file `.pkl`, trọng số mô hình `.pt`/`.bin` và thư mục `build/`/`node_modules/` không được đưa lên Git.)*
+*(Dữ liệu CSI thô `data/`, file `.pkl` trung gian và thư mục `build/`/`node_modules/` không đưa lên Git; toàn bộ mã nguồn thuật toán, trọng số PyTorch `.pt` và 3 file nhị phân firmware `.bin` đã có đủ trong repo.)*
 
 ## 2. Kết quả chính (`CausalWiHAR-Ens5`, `K = 5`, `d = 10 s`, 6 lớp `K6`)
 

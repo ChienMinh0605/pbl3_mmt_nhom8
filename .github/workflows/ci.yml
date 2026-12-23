@@ -15,7 +15,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Biên dịch CausalWiHAR C engine trên host (-Wall -Wextra -Werror)
+      - name: Biên dịch và chạy kiểm chứng CausalWiHAR C engine trên host (-Wall -Wextra -Werror)
         run: |
           gcc -O2 -Wall -Wextra -Werror \
             -Ifirmware/causalwihar_s3/main \
@@ -24,19 +24,28 @@ jobs:
             firmware/causalwihar_s3/main/cw_bench.c \
             firmware/causalwihar_s3/host/test_host.c \
             -lm -o /tmp/cw_ci_test
+          /tmp/cw_ci_test \
+            firmware/causalwihar_s3/main/causalwihar_f32.bin \
+            firmware/causalwihar_s3/main/causalwihar_i8.bin \
+            firmware/causalwihar_s3/main/test_stream.bin
           rm -f /tmp/cw_ci_test
-      - name: Kiểm tra cú pháp Python (baselines, experiments, figures, dashboard, exporter)
+      - name: Kiểm tra cú pháp Python (core, baselines, experiments, figures, laptop, dashboard, exporter)
         run: |
           python -m py_compile \
+            causalwihar/core/*.py \
             causalwihar/baselines/*.py \
             causalwihar/experiments/*.py \
             causalwihar/figures/generate_ieee_charts.py \
+            laptop/*.py \
             firmware/causalwihar_s3/dashboard/server.py \
             firmware/causalwihar_s3/tools/export_causalwihar.py
-      - name: Kiểm tra đủ tài liệu, 5 hình và 3 bảng IEEE của CausalWiHAR
+      - name: Kiểm tra đủ tài liệu, trọng số, 5 hình và 3 bảng IEEE của CausalWiHAR
         run: |
           for f in \
             causalwihar/docs/KET_QUA.md \
+            causalwihar/docs/THUAT_TOAN_CAUSALWIHAR.md \
+            causalwihar/models/causalwihar_ct18_bundle.pt \
+            causalwihar/models/cd_cnn_ct18_sd0.pt \
             causalwihar/figures/CausalWiHAR_Figures.pptx \
             causalwihar/figures/fig1_system_setup.png \
             causalwihar/figures/fig2_architecture.png \
@@ -44,7 +53,10 @@ jobs:
             causalwihar/figures/fig4_confusion_matrix_testA.png \
             causalwihar/figures/fig5_esp32s3_tradeoff_latency.png \
             causalwihar/tables/IEEE_Tables.tex \
-            causalwihar/tables/IEEE_Tables.md; do
+            causalwihar/tables/IEEE_Tables.md \
+            firmware/causalwihar_s3/main/causalwihar_f32.bin \
+            firmware/causalwihar_s3/main/causalwihar_i8.bin \
+            firmware/causalwihar_s3/main/test_stream.bin; do
             test -s "$f" || { echo "Missing or empty: $f"; exit 1; }
           done
           echo "All CausalWiHAR artifacts verified."

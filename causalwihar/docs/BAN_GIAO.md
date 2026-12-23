@@ -1,4 +1,4 @@
-# Bàn giao dự án (21/12/2026)
+# Bàn giao dự án (23/12/2026)
 
 > **Tên bài báo chính thức:** *CausalWiHAR: Hệ thống nhận dạng hành động và phát hiện té ngã nhân quả theo thời gian thực từ Wi-Fi CSI trên vi điều khiển ESP32-S3*  
 > *(EN: CausalWiHAR: A Real-Time Causal Posture-Aware System for Wi-Fi CSI Human Activity and Fall Recognition on ESP32-S3)*
@@ -32,14 +32,15 @@
   - **Bản độ trễ nhanh `d=6s` (`-Ens5`):** `LOSO 0,912 / Cross-Location 0,845`.
 
 ## Việc cần làm tiếp (trước hạn 28/12/2026)
-1. ~~**Kiểm cuối 5 buổi `Test-A`**~~ — **ĐÃ HOÀN TẤT** (`thu_nhanh/cham_kiem_cuoi_causalwihar.py`, log `thu_nhanh/cham_kiem_cuoi_causalwihar.log`, bundle `thu_nhanh/final_ct18/causalwihar_ct18_bundle.pt`).
-2. ~~**Xuất C & đo thực tế trên ESP32-S3 N16R8 (`v1.1`)**~~ — **ĐÃ HOÀN TẤT** (`firmware/causalwihar_s3/`, `BOARD_BENCH DAT`, `FP32 K=5` live TB **`191,3 ms/hop`**, `qdrop=0` suốt 114 s; `INT8 K=5` **`252,4 KB`**, `LIVE K=5` TB `177,97 ms/hop`).
-3. ~~**Chặng 1 Baseline (`A1`, `A2`, `Room-B` 13 buổi)**~~ — **ĐÃ HOÀN TẤT** (`thu_nhanh/chay_chang1_ablation_roomb.py`, log `thu_nhanh/chay_chang1_ablation_roomb.log`, mục 5 & 8 `KET_QUA.md`).
+1. ~~**Kiểm cuối 5 buổi `Test-A`**~~ — **ĐÃ HOÀN TẤT** (`experiments/cham_kiem_cuoi_causalwihar.py`, log `experiments/cham_kiem_cuoi_causalwihar.log`, bundle `models/causalwihar_ct18_bundle.pt`).
+2. ~~**Xuất C, sửa DSP & đo thực tế trên ESP32-S3 N16R8 (`v2.0`)**~~ — **ĐÃ HOÀN TẤT** (`firmware/causalwihar_s3/`, kèm sẵn 3 file `.bin`; replay CSI thô `Test-A` đạt `Macro 0,921` FP32 / `0,916` INT8; thử thật 23/12 bắt `4/4 FALL`, `4/4 LIE_DOWN`, `qdrop=0`, `~203 ms/hop`).
+3. ~~**Chặng 1 Baseline (`A1`, `A2`, `Room-B` 13 buổi)**~~ — **ĐÃ HOÀN TẤT** (`experiments/chay_chang1_ablation_roomb.py`, mục 5 & 8 `KET_QUA.md`).
 4. ~~**Chặng 2 Baseline (`B1: RT-Fall`, `B2: SenseFi ResNet1D`, `B3: Causal CNN-GRU`, `B4: MK-MMD / KNN-MMD`)**~~ — **ĐÃ HOÀN TẤT** (`baselines/run_b1..b4.log`, mục 10 `KET_QUA.md`).
-5. Thử động tác thực tế qua dashboard local (`firmware/causalwihar_s3/dashboard/`), vẽ sơ đồ `.pptx` + biểu đồ IEEE 300 DPI, hoàn thiện báo cáo/paper và slide bảo vệ.
+5. ~~**Bộ 5 hình & 3 bảng chuẩn IEEE**~~ — **ĐÃ HOÀN TẤT** (`figures/CausalWiHAR_Figures.{pptx,pdf}`, `tables/IEEE_Tables.{tex,md}`).
+6. Hoàn thiện **bài báo khoa học cuối kỳ chuẩn IEEE** (tiếng Anh trước, sau đó tiếng Việt).
 
-## Sao lưu
-- Code huấn luyện, mô hình và dữ liệu nằm trong `data/` (bị `.gitignore`), nên repo git **không đủ** để chạy lại. Bản sao đầy đủ ngày 22/12/2026 ở `~/SaoLuu/PBL3_CausalWiHAR_20261222/`. Bản này cùng ổ cứng với máy, nên cần chép thêm ra USB hoặc Drive.
+## Sao lưu & mã nguồn
+- Toàn bộ mã nguồn thuật toán (`causalwihar/core/`, `experiments/`, `baselines/`), trọng số PyTorch (`causalwihar/models/*.pt`), bộ 5 hình + 3 bảng IEEE, và firmware `v2.0` (kèm sẵn 3 file `.bin`) đều đã được đưa lên GitHub. Riêng dữ liệu CSI thô và file `.pkl` trung gian nằm trong `data/` (bị `.gitignore`), có bản sao đầy đủ tại `~/SaoLuu/PBL3_CausalWiHAR_20261222/`.
 
 ## Quy tắc làm việc
 - Trả lời tiếng Việt ngắn gọn, rõ ràng. Không commit khi chưa được yêu cầu. Không ghi công AI.
