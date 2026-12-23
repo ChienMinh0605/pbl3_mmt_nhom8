@@ -234,6 +234,11 @@ void cw_state_reset(cw_state_t *st, const cw_model_t *m) {
         }
     }
     st->cd_chunk_pos = 0;
+    st->cd_chunk_empty = 0;
+    st->cd_chunk_static = 0;
+    st->tcn_chunk_empty = 0;
+    st->tcn_chunk_n = 0;
+    st->ptcm_fz_n = 0;
     st->live_len = 0;
     st->live_step_total = 0;
     st->tcn_committed_total = 0;
@@ -599,6 +604,12 @@ static void bn_acc_add(cw_bn_acc_t *acc, const float *x, int ch, int tlen) {
     acc->count += (uint32_t)tlen;
 }
 
+static void bn_acc_reset_only(cw_bn_acc_t *acc) {
+    uint32_t ch = acc->ch;
+    memset(acc, 0, sizeof(*acc));
+    acc->ch = ch;
+}
+
 static void bn_acc_apply_and_reset(cw_bn_acc_t *acc, cw_bn_state_t *st, float mom) {
     if (acc->count >= 2) {
         double cnt = (double)acc->count;
@@ -612,9 +623,7 @@ static void bn_acc_apply_and_reset(cw_bn_acc_t *acc, cw_bn_state_t *st, float mo
             st->rv[c] = (1.0f - mom) * st->rv[c] + mom * (float)var_u;
         }
     }
-    uint32_t ch = acc->ch;
-    memset(acc, 0, sizeof(*acc));
-    acc->ch = ch;
+    bn_acc_reset_only(acc);
 }
 
 /* --------------------------------------------------------------------------- CD-CNN */
@@ -1920,7 +1929,27 @@ static void cw_ptcm_run_live(const cw_ptcm_w_t *w, cw_state_t *st, int N) {
     const int win_ev = 20, max_win_ev = 24;
     float A_arr[24][3], Bp_arr[24][3], E_arr[24][3][5], Xi[24][3][5];
 
+    /* Drop cached entries that have scrolled out of the rolling history */
+    int fz_n = 0;
+    for (int q = 0; q < st->ptcm_fz_n; q++) {
+        if (st->ptcm_fz_ws[q] < ws[0]) continue;
+        if (fz_n != q) {
+            st->ptcm_fz_ws[fz_n] = st->ptcm_fz_ws[q];
+            memcpy(st->ptcm_fz_pi[fz_n], st->ptcm_fz_pi[q], sizeof(st->ptcm_fz_pi[0]));
+        }
+        fz_n++;
+    }
+    st->ptcm_fz_n = fz_n;
+
     for (int k = 0; k < K; k++) {
+        const int i_end = ev_idx[evs[k].start_idx + evs[k].len - 1];
+        int fz = 0;
+        while (fz < st->ptcm_fz_n && st->ptcm_fz_ws[fz] != ws[i_end]) fz++;
+        float pi[5] = {0};
+
+        if (i_end < N - CW_PTCM_FREEZE && fz < st->ptcm_fz_n) {
+            memcpy(pi, st->ptcm_fz_pi[fz], sizeof(pi));
+        } else {
         int lo = (k + 1 - win_ev) > 0 ? (k + 1 - win_ev) : 0;
         int hi = (k + 1 + tre) < K ? (k + 1 + tre) : K;
         int L = hi - lo;
@@ -2059,13 +2088,19 @@ static void cw_ptcm_run_live(const cw_ptcm_w_t *w, cw_state_t *st, int N) {
         }
 
         int mk = k - lo;
-        float pi[5] = {0}, pis = 0.0f;
+        float pis = 0.0f;
         for (int j = 0; j < 5; j++) {
             pi[j] = Xi[mk][0][j] + Xi[mk][1][j] + Xi[mk][2][j];
             pis += pi[j];
         }
         float inv_pi = 1.0f / (pis > 1e-12f ? pis : 1e-12f);
         for (int j = 0; j < 5; j++) pi[j] *= inv_pi;
+        if (fz < CW_LIVE_MAX_HIST / 2) {
+            st->ptcm_fz_ws[fz] = ws[i_end];
+            memcpy(st->ptcm_fz_pi[fz], pi, sizeof(pi));
+            if (fz == st->ptcm_fz_n) st->ptcm_fz_n++;
+        }
+        }
         float rsum = pi[1] + pi[2] + pi[3] + pi[4];
         float inv_r = 1.0f / (rsum > 1e-12f ? rsum : 1e-12f);
         static const uint8_t NF_COLS[4] = {1, 3, 4, 5};
@@ -2326,14 +2361,25 @@ void cw_live_step(const cw_model_t *m, cw_state_t *st, int K,
     for (int c = 0; c < 10; c++) p10[c] *= invK;
     memcpy(out_fast_p10, p10, sizeof(p10));
 
+    int c10_fast = 0;
+    for (int c = 1; c < 10; c++) if (p10[c] > p10[c10_fast]) c10_fast = c;
+    if (c10_fast == IDX_EMPTY) st->cd_chunk_empty++;
+    if (c10_fast == IDX_STILL || c10_fast == IDX_DOWN || c10_fast == IDX_EMPTY || c10_fast == IDX_STAND) {
+        st->cd_chunk_static++;
+    }
+
     st->cd_chunk_pos++;
     if (st->cd_chunk_pos >= CW_CD_CHUNK) {
+        int skip_bn = (st->cd_chunk_empty * 4 >= CW_CD_CHUNK * 3) || (st->cd_chunk_static >= CW_CD_CHUNK);
         for (int s = 0; s < K; s++) {
             for (int l = 0; l < 5; l++) {
-                bn_acc_apply_and_reset(&st->cd_bn_acc[s][l], &st->cd_bn[s][l], CW_ADABN_MOM);
+                if (skip_bn) bn_acc_reset_only(&st->cd_bn_acc[s][l]);
+                else bn_acc_apply_and_reset(&st->cd_bn_acc[s][l], &st->cd_bn[s][l], CW_ADABN_MOM);
             }
         }
         st->cd_chunk_pos = 0;
+        st->cd_chunk_empty = 0;
+        st->cd_chunk_static = 0;
     }
     uint32_t t2 = cw_now_us();
 
@@ -2387,16 +2433,25 @@ void cw_live_step(const cw_model_t *m, cw_state_t *st, int K,
     if (L > CW_LIVE_TCN_TAIL) {
         int idx_commit = L - 1 - CW_LIVE_TCN_TAIL;
         const float *x_commit = st->live_x46 + (size_t)idx_commit * CW_TCN_CIN;
+        const float *p_commit = st->live_p10 + (size_t)idx_commit * 10;
+        int c10_cm = 0;
+        for (int c = 1; c < 10; c++) if (p_commit[c] > p_commit[c10_cm]) c10_cm = c;
+        st->tcn_chunk_n++;
+        if (c10_cm == IDX_EMPTY) st->tcn_chunk_empty++;
         for (int s = 0; s < K; s++) {
             tcn_commit_one_step(&m->tcn[s], st->tcn_bn[s], st->tcn_bn_acc[s], &st->tcn_ring[s], x_commit);
         }
         st->tcn_committed_total++;
         if ((st->tcn_committed_total % CW_TCN_CHUNK) == 0) {
+            int skip_tcn = (st->tcn_chunk_n > 0) && (st->tcn_chunk_empty * 4 >= st->tcn_chunk_n * 3);
             for (int s = 0; s < K; s++) {
                 for (int l = 0; l < 7; l++) {
-                    bn_acc_apply_and_reset(&st->tcn_bn_acc[s][l], &st->tcn_bn[s][l], CW_ADABN_MOM);
+                    if (skip_tcn) bn_acc_reset_only(&st->tcn_bn_acc[s][l]);
+                    else bn_acc_apply_and_reset(&st->tcn_bn_acc[s][l], &st->tcn_bn[s][l], CW_ADABN_MOM);
                 }
             }
+            st->tcn_chunk_empty = 0;
+            st->tcn_chunk_n = 0;
         }
     }
 

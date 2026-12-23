@@ -26,9 +26,10 @@
 #include "cw_dsp.h"
 #include "cw_model.h"
 
-#define FW_VER       "1.1"
-#define CSI_MAX_LEN  128
-#define CSI_Q_LEN    128   /* ~1.3 s buffer at 100 Hz */
+#define FW_VER          "2.0"
+#define CW_FALL_ALERT_N 3     /* 1.5 s consecutive FALL windows before firing ALERT */
+#define CSI_MAX_LEN     128
+#define CSI_Q_LEN       128   /* ~1.3 s buffer at 100 Hz */
 
 extern const uint8_t cw_f32_start[] asm("_binary_causalwihar_f32_bin_start");
 extern const uint8_t cw_f32_end[]   asm("_binary_causalwihar_f32_bin_end");
@@ -276,6 +277,7 @@ static void task_infer(void *arg) {
 
     char cmd_buf[32];
     int cmd_len = 0;
+    int fall_run = 0;
     uint32_t csi_seq = 0, n_rx = 0, n_pred_stat = 0;
     double ms_acc = 0.0, ms_max = 0.0, cd_acc = 0.0, pt_acc = 0.0, tc_acc = 0.0;
     int64_t t_stat = esp_timer_get_time();
@@ -295,6 +297,7 @@ static void task_infer(void *arg) {
             const cw_model_t *cur = atomic_load(&s_active_i8) ? &s_mod_i8 : &s_mod_f32;
             cw_state_reset(&s_state_live, cur);
             xQueueReset(s_queue);
+            fall_run = 0;
             printf("# STATE RESET (AdaBN + PTCM + DSP ring buffers cleared)\n");
             fflush(stdout);
         }
@@ -338,7 +341,11 @@ static void task_infer(void *arg) {
                        p6[0], p6[1], p6[2], p6[3], p6[4], p6[5],
                        CW_K6_NAMES[c_fast], ms_tot, delay_ok ? 10 : 0);
                 if (delay_ok && c_d10 == 0) {
-                    printf("ALERT,FALL,%.1f,p_fall=%.3f\n", ws_s, p6[0]);
+                    if (++fall_run == CW_FALL_ALERT_N) {
+                        printf("ALERT,FALL,%.1f,p_fall=%.3f\n", ws_s, p6[0]);
+                    }
+                } else {
+                    fall_run = 0;
                 }
                 fflush(stdout);
             }

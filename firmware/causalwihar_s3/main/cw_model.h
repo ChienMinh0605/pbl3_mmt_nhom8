@@ -33,6 +33,7 @@ extern "C" {
 
 #define CW_LIVE_MAX_HIST  256 /* 128 s rolling history for live PTCM/BD-TCN */
 #define CW_LIVE_TCN_TAIL  28  /* 14.0 s tail replay window so PTCM (3s + wait=10s) is finalized before ring commit */
+#define CW_PTCM_FREEZE    40  /* events ended > 20 s ago (already committed to BD-TCN): reuse cached EM result */
 #define CW_TCN_RING_SLOTS 126 /* sum of 2*d for d = {1,2,4,8,16,32} = 2+4+8+16+32+64 */
 
 extern const char *const CW_K6_NAMES[CW_K6];
@@ -184,6 +185,17 @@ typedef struct {
     float        *ptcm_gs;      /* [CW_LIVE_MAX_HIST * 15] */
     float        *ptcm_D_ev;    /* [CW_LIVE_MAX_HIST * CW_HINH_DIM] */
     uint8_t      *ptcm_D_ok;    /* [CW_LIVE_MAX_HIST] */
+
+    /* Cached PTCM posteriors for frozen events, keyed by ws of the event's last window */
+    float ptcm_fz_ws[CW_LIVE_MAX_HIST / 2];
+    float ptcm_fz_pi[CW_LIVE_MAX_HIST / 2][CW_PTCM_CLASSES];
+    int   ptcm_fz_n;
+
+    /* Activity-gating counters for live streaming Causal AdaBN */
+    int   cd_chunk_empty;
+    int   cd_chunk_static;
+    int   tcn_chunk_empty;
+    int   tcn_chunk_n;
 
     float *live_x34;        /* [CW_CD_CIN * CW_CD_T] */
     float *live_xnorm;      /* [CW_CD_CIN * CW_CD_T] */
