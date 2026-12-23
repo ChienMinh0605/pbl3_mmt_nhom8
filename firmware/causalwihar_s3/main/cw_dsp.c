@@ -94,22 +94,23 @@ static float median_buf_val(const float *buf, int cnt) {
     return 0.5f * (tmp[cnt / 2 - 1] + tmp[cnt / 2]);
 }
 
-/* Compute spec frame (6 bands: [0,1),[1,2),[2,4),[4,8),[8,25), >0 Hz) from 50 samples @ 50 Hz. */
-static void compute_spec_frame(const cw_dsp_t *d, float out6[CW_SPEC_CH]) {
+/* Compute spec frame (6 bands: [0,1),[1,2),[2,4),[4,8),[8,25), >0 Hz) from 50 samples @ 50 Hz.
+ * Matches duongbao2.py::spec_cua(): subtracts segment mean BEFORE Hann windowing,
+ * and computes ALL bins k=0..25 (k=0 is non-zero after Hann!). */
+static void compute_spec_frame_at(const cw_dsp_t *d, int64_t seg_start, float out6[CW_SPEC_CH]) {
     float pwr[26];
     memset(pwr, 0, sizeof(pwr));
-    int start = (d->r50_pos - 50 + CW_DSP_MAX_50) % CW_DSP_MAX_50;
     for (int g = 0; g < CW_N_GROUPS; g++) {
         float mu = 0.0f;
         float x[50];
         for (int n = 0; n < 50; n++) {
-            float v = d->r50_sh[(start + n) % CW_DSP_MAX_50][g];
+            float v = d->r50_sh[(size_t)((seg_start + n) % CW_DSP_MAX_50)][g];
             x[n] = v;
             mu += v;
         }
         mu *= 0.02f;
         for (int n = 0; n < 50; n++) x[n] -= mu;
-        for (int k = 1; k <= 25; k++) {
+        for (int k = 0; k <= 25; k++) {
             float re = 0.0f, im = 0.0f;
             const float *ct = s_cos_tbl[k];
             const float *st = s_sin_tbl[k];
@@ -121,7 +122,7 @@ static void compute_spec_frame(const cw_dsp_t *d, float out6[CW_SPEC_CH]) {
         }
     }
     const float inv13 = 1.0f / (float)CW_N_GROUPS;
-    for (int k = 1; k <= 25; k++) pwr[k] *= inv13;
+    for (int k = 0; k <= 25; k++) pwr[k] *= inv13;
 
     /* At FS=50, W=50 -> bin k corresponds to k Hz. */
     static const int LO[5] = {0, 1, 2, 4, 8};
@@ -136,18 +137,28 @@ static void compute_spec_frame(const cw_dsp_t *d, float out6[CW_SPEC_CH]) {
     out6[5] = safe_log_floor(tot, 1e-12f);
 }
 
-/* Compute doppler frame (10 bands) from 50 samples @ 100 Hz (2 Hz/bin). */
-static void compute_dop_frame(const cw_dsp_t *d, float out10[CW_DOP_CH]) {
+/* Compute doppler frame (10 bands) from 50 samples @ 100 Hz (2 Hz/bin).
+ * Matches doppler.py::pho(..., "nhom"): centered 50-sample moving average
+ * x[i] = u[i] - mean(u[i-25 .. i+24]) with zero-padding for idx < 0. */
+static void compute_dop_frame_at(const cw_dsp_t *d, int64_t seg_start, float out10[CW_DOP_CH]) {
     float pwr[26];
     memset(pwr, 0, sizeof(pwr));
-    int start = (d->r100_pos - 50 + CW_DSP_MAX_100) % CW_DSP_MAX_100;
     for (int g = 0; g < CW_N_GROUPS; g++) {
         float x[50];
+        double s = 0.0;
+        for (int64_t j = seg_start - 25; j <= seg_start + 24; j++) {
+            if (j >= 0) s += (double)d->r100_sh[(size_t)(j % CW_DSP_MAX_100)][g];
+        }
         for (int n = 0; n < 50; n++) {
-            /* Causal high-pass: sample minus recent 50-sample mean */
-            float v = d->r100_sh[(start + n) % CW_DSP_MAX_100][g];
-            float ma = d->r100_sum[g] * 0.02f;
-            x[n] = v - ma;
+            int64_t i = seg_start + n;
+            float v = d->r100_sh[(size_t)(i % CW_DSP_MAX_100)][g];
+            x[n] = v - (float)(s * 0.02);
+            if (n + 1 < 50) {
+                int64_t out_idx = i - 25;
+                int64_t in_idx  = i + 25;
+                if (out_idx >= 0) s -= (double)d->r100_sh[(size_t)(out_idx % CW_DSP_MAX_100)][g];
+                s += (double)d->r100_sh[(size_t)(in_idx % CW_DSP_MAX_100)][g];
+            }
         }
         for (int k = 1; k <= 25; k++) {
             float re = 0.0f, im = 0.0f;
@@ -170,8 +181,8 @@ static void compute_dop_frame(const cw_dsp_t *d, float out10[CW_DOP_CH]) {
     }
 }
 
-static void finalize_bin(cw_dsp_t *d, int bin_idx) {
-    int slot = bin_idx % CW_DSP_MAX_BINS;
+static void finalize_bin(cw_dsp_t *d, int64_t bin_idx) {
+    size_t slot = (size_t)(bin_idx % CW_DSP_MAX_BINS);
     if (d->bin_n > 0) {
         float inv_n = 1.0f / (float)d->bin_n;
         for (int c = 0; c < CW_SUB_KEPT; c++) d->bin_M[slot][c] = d->bin_sh_acc[c] * inv_n;
@@ -192,7 +203,7 @@ static void finalize_bin(cw_dsp_t *d, int bin_idx) {
 
     float d2 = NAN, d1 = NAN, dl = NAN;
     if (d->bin_ok[slot] && bin_idx >= 1) {
-        int s1 = (bin_idx - 1) % CW_DSP_MAX_BINS;
+        size_t s1 = (size_t)((bin_idx - 1) % CW_DSP_MAX_BINS);
         if (d->bin_ok[s1]) {
             float acc = 0.0f;
             for (int c = 0; c < CW_SUB_KEPT; c++) acc += fabsf(d->bin_M[slot][c] - d->bin_M[s1][c]);
@@ -200,7 +211,7 @@ static void finalize_bin(cw_dsp_t *d, int bin_idx) {
         }
     }
     if (d->bin_ok[slot] && bin_idx >= 2) {
-        int s2 = (bin_idx - 2) % CW_DSP_MAX_BINS;
+        size_t s2 = (size_t)((bin_idx - 2) % CW_DSP_MAX_BINS);
         if (d->bin_ok[s2]) {
             float acc = 0.0f;
             for (int c = 0; c < CW_SUB_KEPT; c++) acc += fabsf(d->bin_M[slot][c] - d->bin_M[s2][c]);
@@ -238,12 +249,20 @@ int cw_dsp_push_packet(cw_dsp_t *d, double t_s, const int8_t raw[CW_RAW_LEN], ui
     lvl /= (float)CW_SUB_KEPT;
     if (lvl < 1e-9f) lvl = 1e-9f;
 
-    /* Causal bad-packet rejection (BAD_LOG = 0.5 vs rolling median of up to 101 packets) */
+    /* Causal bad-packet rejection (BAD_LOG = 0.5 vs rolling median of up to 101 packets)
+     * with deadlock guard for sustained RSSI/LOS shifts (>= 25 consecutive rejected packets). */
     if (d->med_cnt >= 15) {
         float med = median_buf_val(d->med_buf, d->med_cnt);
         if (med > 1e-9f && fabsf(logf(lvl / med)) >= 0.5f) {
-            d->n_pkt_bad++;
-            return 0;
+            if (++d->consec_bad < 25) {
+                d->n_pkt_bad++;
+                return 0;
+            }
+            d->med_cnt = 0;
+            d->med_pos = 0;
+            d->consec_bad = 0;
+        } else {
+            d->consec_bad = 0;
         }
     }
     d->med_buf[d->med_pos] = lvl;
@@ -271,7 +290,6 @@ int cw_dsp_push_packet(cw_dsp_t *d, double t_s, const int8_t raw[CW_RAW_LEN], ui
         d->cur_bin = 0;
         d->next_t100 = t_s;
         d->next_t50 = t_s;
-        d->next_hop_t = t_s + 9.0;  /* first full 9 s window */
         d->prev_pkt_t = t_s;
         memcpy(d->prev_sh, g13, sizeof(g13));
         d->prev_log_lvl = log_lvl;
@@ -285,54 +303,44 @@ int cw_dsp_push_packet(cw_dsp_t *d, double t_s, const int8_t raw[CW_RAW_LEN], ui
     }
     d->t_last_pkt = t_s;
 
-    /* Interpolate onto uniform 100 Hz grid for dop_nhom */
+    /* Interpolate onto uniform 100 Hz grid for dop_nhom.
+     * Frame m uses samples [25*m .. 25*m+49] with centered MA up to index 25*m+73 -> ready when r100_total >= 25*m+74. */
     while (d->next_t100 <= t_s && d->has_prev_pkt) {
         float alpha = 1.0f;
         double dt = t_s - d->prev_pkt_t;
         if (dt > 1e-9) alpha = clampf((float)((d->next_t100 - d->prev_pkt_t) / dt), 0.0f, 1.0f);
-        float *dst = d->r100_sh[d->r100_pos];
+        float *dst = d->r100_sh[(size_t)(d->r100_total % CW_DSP_MAX_100)];
         for (int g = 0; g < CW_N_GROUPS; g++) {
-            float v = d->prev_sh[g] + alpha * (g13[g] - d->prev_sh[g]);
-            if (d->r100_cnt >= 50) {
-                int old = (d->r100_pos - 50 + CW_DSP_MAX_100) % CW_DSP_MAX_100;
-                d->r100_sum[g] -= d->r100_sh[old][g];
-            }
-            dst[g] = v;
-            d->r100_sum[g] += v;
+            dst[g] = d->prev_sh[g] + alpha * (g13[g] - d->prev_sh[g]);
         }
-        d->r100_pos = (d->r100_pos + 1) % CW_DSP_MAX_100;
-        if (d->r100_cnt < 50) d->r100_cnt++;
-        d->dop_hop_acc++;
-        if (d->r100_cnt >= 50 && d->dop_hop_acc >= 25) {
-            d->dop_hop_acc = 0;
-            int next_h = d->dop_head + 1;
-            compute_dop_frame(d, d->dop_rb[next_h % CW_DSP_DOP_RB]);
-            d->dop_head = next_h;
+        d->r100_total++;
+        while (d->r100_total >= 25 * d->next_dop_m + 74) {
+            int64_t m = d->next_dop_m++;
+            compute_dop_frame_at(d, 25 * m, d->dop_rb[(size_t)(m % CW_DSP_DOP_RB)]);
+            d->dop_head = m;
             if (d->dop_cnt < CW_DSP_DOP_RB) d->dop_cnt++;
         }
-        d->next_t100 += 0.01;
+        d->next_t100 = d->t0 + (double)d->r100_total * 0.01;
     }
 
-    /* Interpolate onto uniform 50 Hz grid for spec */
+    /* Interpolate onto uniform 50 Hz grid for spec.
+     * Frame m uses samples [25*(m+1) .. 25*(m+1)+49] -> ready when r50_total >= 25*(m+1)+50. */
     while (d->next_t50 <= t_s && d->has_prev_pkt) {
         float alpha = 1.0f;
         double dt = t_s - d->prev_pkt_t;
         if (dt > 1e-9) alpha = clampf((float)((d->next_t50 - d->prev_pkt_t) / dt), 0.0f, 1.0f);
-        float *dst = d->r50_sh[d->r50_pos];
+        float *dst = d->r50_sh[(size_t)(d->r50_total % CW_DSP_MAX_50)];
         for (int g = 0; g < CW_N_GROUPS; g++) {
             dst[g] = d->prev_sh[g] + alpha * (g13[g] - d->prev_sh[g]);
         }
-        d->r50_pos = (d->r50_pos + 1) % CW_DSP_MAX_50;
-        if (d->r50_cnt < 50) d->r50_cnt++;
-        d->spec_hop_acc++;
-        if (d->r50_cnt >= 50 && d->spec_hop_acc >= 25) {
-            d->spec_hop_acc = 0;
-            int next_h = d->spec_head + 1;
-            compute_spec_frame(d, d->spec_rb[next_h % CW_DSP_SPEC_RB]);
-            d->spec_head = next_h;
+        d->r50_total++;
+        while (d->r50_total >= 25 * (d->next_spec_m + 1) + 50) {
+            int64_t m = d->next_spec_m++;
+            compute_spec_frame_at(d, 25 * (m + 1), d->spec_rb[(size_t)(m % CW_DSP_SPEC_RB)]);
+            d->spec_head = m;
             if (d->spec_cnt < CW_DSP_SPEC_RB) d->spec_cnt++;
         }
-        d->next_t50 += 0.02;
+        d->next_t50 = d->t0 + (double)d->r50_total * 0.02;
     }
 
     d->prev_pkt_t = t_s;
@@ -341,7 +349,7 @@ int cw_dsp_push_packet(cw_dsp_t *d, double t_s, const int8_t raw[CW_RAW_LEN], ui
     d->prev_amp_lvl = lvl;
 
     /* 0.25 s bins for env and hinh13 */
-    int bin_idx = (int)floor((t_s - d->t0) / 0.25);
+    int64_t bin_idx = (int64_t)floor((t_s - d->t0) / 0.25);
     if (bin_idx < 0) bin_idx = 0;
     while (d->cur_bin < bin_idx) {
         finalize_bin(d, d->cur_bin);
@@ -352,41 +360,58 @@ int cw_dsp_push_packet(cw_dsp_t *d, double t_s, const int8_t raw[CW_RAW_LEN], ui
     d->bin_log_acc += log_lvl;
     d->bin_n++;
 
-    /* Emit a 9 s window every 0.5 s once all buffers cover 9 s */
-    if (t_s >= d->next_hop_t &&
-        d->env_rb_cnt >= CW_WIN_ENV_T &&
-        d->spec_cnt >= CW_WIN_SPEC_T &&
-        d->dop_cnt >= CW_WIN_DOP_T) {
-        float ws = (float)(d->next_hop_t - 6.0 - d->t0); /* [ws-3, ws+6] ends at next_hop_t */
-        d->next_hop_t += 0.5;
-        d->last_win_start = ws;
+    /* Outage catch-up guard: never read overwritten ring-buffer slots after a long Wi-Fi gap */
+    if (d->env_rb_head >= CW_DSP_MAX_BINS) {
+        int64_t min_k = (d->env_rb_head - CW_DSP_MAX_BINS + 2) / 2;
+        if (d->next_ws_k < min_k) d->next_ws_k = min_k;
+    }
+    if (d->dop_head >= CW_DSP_DOP_RB) {
+        int64_t min_k = (d->dop_head - CW_DSP_DOP_RB + 2) / 2;
+        if (d->next_ws_k < min_k) d->next_ws_k = min_k;
+    }
+    if (d->spec_head >= CW_DSP_SPEC_RB) {
+        int64_t min_k = (d->spec_head - CW_DSP_SPEC_RB + 2);
+        if (d->next_ws_k < min_k) d->next_ws_k = min_k;
+    }
+
+    /* Emit next aligned 9 s window ws_rel = 3.0 + 0.5*k once env, spec, dop frames are ALL finalized */
+    int64_t k = d->next_ws_k;
+    float ws_rel = 3.0f + 0.5f * (float)k;
+    int64_t env_k0    = 2 * k;                   /* round((ws_rel - 3.0) / 0.25) */
+    int64_t env_last  = env_k0 + CW_WIN_ENV_T - 1;
+    int64_t dop_j0    = 2 * k;                   /* searchsorted(0.25*m + 0.25, ws_rel - 3 + 0.125) */
+    int64_t dop_last  = dop_j0 + CW_WIN_DOP_T - 1;
+    int64_t spec_j0   = (k >= 2) ? (k - 1) : 0;  /* searchsorted(1.0 + 0.5*m, ws_rel - 3 + 0.25) */
+    int64_t spec_last = spec_j0 + CW_WIN_SPEC_T - 1;
+
+    if (d->env_rb_head >= env_last &&
+        d->dop_head >= dop_last &&
+        d->spec_head >= spec_last) {
+        d->next_ws_k++;
+        d->last_win_start = ws_rel;
 
         for (int t = 0; t < CW_WIN_ENV_T; t++) {
-            int bi = (d->env_rb_head - (CW_WIN_ENV_T - 1 - t)) % CW_DSP_MAX_BINS;
-            if (bi < 0) bi += CW_DSP_MAX_BINS;
+            size_t bi = (size_t)((env_k0 + t) % CW_DSP_MAX_BINS);
             for (int c = 0; c < CW_ENV_CH; c++) {
                 out_env[c * CW_WIN_ENV_T + t] = d->env_rb[bi][c];
             }
         }
         for (int t = 0; t < CW_WIN_SPEC_T; t++) {
-            int si = (d->spec_head - (CW_WIN_SPEC_T - 1 - t)) % CW_DSP_SPEC_RB;
-            if (si < 0) si += CW_DSP_SPEC_RB;
+            size_t si = (size_t)((spec_j0 + t) % CW_DSP_SPEC_RB);
             for (int c = 0; c < CW_SPEC_CH; c++) {
                 out_spec[c * CW_WIN_SPEC_T + t] = d->spec_rb[si][c];
             }
         }
         for (int t = 0; t < CW_WIN_DOP_T; t++) {
-            int di = (d->dop_head - (CW_WIN_DOP_T - 1 - t)) % CW_DSP_DOP_RB;
-            if (di < 0) di += CW_DSP_DOP_RB;
+            size_t di = (size_t)((dop_j0 + t) % CW_DSP_DOP_RB);
             for (int c = 0; c < CW_DOP_CH; c++) {
                 out_dop[c * CW_WIN_DOP_T + t] = d->dop_rb[di][c];
             }
         }
-        /* hinh13 at ws + 1.5 s (18 bins = 4.5 s before end of 9 s window) */
-        int hi = (d->env_rb_head - 18) % CW_DSP_MAX_BINS;
-        if (hi < 0) hi += CW_DSP_MAX_BINS;
+        /* hinh13 at ws + 1.5 s: searchsorted(0.25*b + 0.125, ws_rel + 1.5) = env_k0 + 18 */
+        size_t hi = (size_t)((env_k0 + 18) % CW_DSP_MAX_BINS);
         memcpy(out_h13, d->h13_rb[hi], sizeof(float) * CW_N_GROUPS);
-        if (out_win_start_s) *out_win_start_s = ws;
+        if (out_win_start_s) *out_win_start_s = ws_rel;
         return 1;
     }
     return 0;

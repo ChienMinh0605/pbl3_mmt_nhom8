@@ -173,7 +173,9 @@ int cw_run_verify_and_bench(const char *label,
     fflush(stdout);
     free(x34_got);
 
-    /* 2. Raw CSI DSP throughput test (only on first call when check_refs != 0) */
+    int fail = 0;
+
+    /* 2. Raw CSI DSP throughput & sanity check (only on first call when check_refs != 0) */
     if (check_refs && n_pkt > 0) {
         cw_dsp_t *dsp = (cw_dsp_t *)tmp_alloc(sizeof(cw_dsp_t));
         cw_dsp_out_t *d_out = (cw_dsp_out_t *)tmp_alloc(sizeof(cw_dsp_out_t));
@@ -181,16 +183,32 @@ int cw_run_verify_and_bench(const char *label,
             cw_dsp_init(dsp);
             float ws_o = 0.0f;
             int n_emitted = 0;
+            double spec0_sum = 0.0;
+            float spec0_min = 1e9f, spec0_max = -1e9f;
+            int spec0_cnt = 0;
             uint64_t td0 = now_us();
             for (uint32_t i = 0; i < n_pkt; i++) {
-                n_emitted += cw_dsp_push_packet(dsp, (double)pkt_t[i], pkt_raw + (size_t)i * 128,
-                                                pkt_fwi[i], d_out->e_o, d_out->s_o, d_out->d_o, d_out->h_o, &ws_o);
+                if (cw_dsp_push_packet(dsp, (double)pkt_t[i], pkt_raw + (size_t)i * 128,
+                                       pkt_fwi[i], d_out->e_o, d_out->s_o, d_out->d_o, d_out->h_o, &ws_o)) {
+                    n_emitted++;
+                    for (int t = 0; t < CW_WIN_SPEC_T; t++) {
+                        float v = d_out->s_o[t];
+                        spec0_sum += (double)v;
+                        if (v < spec0_min) spec0_min = v;
+                        if (v > spec0_max) spec0_max = v;
+                        spec0_cnt++;
+                    }
+                }
             }
             double dsp_total_ms = (double)(now_us() - td0) / 1000.0;
             double dsp_per_hop = dsp_total_ms / (double)(n_emitted > 0 ? n_emitted : 1);
-            printf("  [RAW DSP] %u pkts (30s) -> %d windows | bad=%u | %.2f ms/s | %.2f ms/hop(0.5s)\n",
+            float spec0_avg = spec0_cnt > 0 ? (float)(spec0_sum / (double)spec0_cnt) : -99.0f;
+            int dsp_fail = (n_emitted < 35) || !isfinite(spec0_avg) || (spec0_avg <= -15.0f);
+            printf("  [RAW DSP] %u pkts (30s) -> %d windows | bad=%u | spec0=%.2f [%.2f..%.2f] | %.2f ms/s | %.2f ms/hop(0.5s) | %s\n",
                    (unsigned)n_pkt, n_emitted, (unsigned)dsp->n_pkt_bad,
-                   dsp_total_ms / 30.0, dsp_per_hop);
+                   spec0_avg, spec0_min, spec0_max,
+                   dsp_total_ms / 30.0, dsp_per_hop, dsp_fail ? "FAIL" : "PASS");
+            if (dsp_fail) fail = 1;
             fflush(stdout);
         }
         free(dsp);
@@ -221,7 +239,6 @@ int cw_run_verify_and_bench(const char *label,
         return -21;
     }
 
-    int fail = 0;
     const int ks[3] = {1, 3, 5};
     const float *refs[3] = {p6_k1_ref, p6_k3_ref, p6_k5_ref};
 
