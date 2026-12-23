@@ -28,13 +28,15 @@ os.environ.setdefault("TN8_WALK", "1")
 ROOT = Path(__file__).resolve().parents[3]  # Project_Cuoi_Ki/
 THI_NGHIEM = ROOT / "data" / "phuc_data" / "thi_nghiem"
 THU_NHANH = THI_NGHIEM / "thu_nhanh"
+CW_CORE = ROOT / "causalwihar" / "core"
+CW_MODELS = ROOT / "causalwihar" / "models"
 LAPTOP = ROOT / "laptop"
-FINAL_DIR = THU_NHANH / "final_ct18"
+FINAL_DIR = (THU_NHANH / "final_ct18") if (THU_NHANH / "final_ct18").exists() else CW_MODELS
 OUT_MAIN = Path(__file__).resolve().parents[1] / "main"
 KC_SESSION = ROOT / "data" / "phuc_data" / "kiem_cuoi" / "20_12_2026" / "20261220_0003_d4-b13-s555"
 
-for p in (str(LAPTOP), str(THI_NGHIEM), str(THU_NHANH)):
-    if p not in sys.path:
+for p in (str(LAPTOP), str(THI_NGHIEM), str(THU_NHANH), str(CW_CORE)):
+    if p not in sys.path and Path(p).exists():
         sys.path.insert(0, p)
 
 import numpy as np

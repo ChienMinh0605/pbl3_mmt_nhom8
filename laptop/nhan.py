@@ -5,9 +5,9 @@ STATES = ["EMPTY", "NEIGHBOR", "ACTIVE", "STILL", "DOWN", "BREATH_ABN"]
 
 # Động tác: sự kiện ngắn, không đổi trạng thái. Đoạn động tác = [t + ACTION_WINDOW[0], t + ACTION_WINDOW[1]] giây,
 # t = lúc bấm (bấm lúc bắt đầu động tác).
-ACTIONS = ["FALL", "SIT_DOWN", "STAND_UP", "LIE_DOWN", "PICK_UP"]
+ACTIONS = ["FALL", "SIT_DOWN", "STAND_UP", "LIE_DOWN", "BEND"]   # BEND = cúi xuống (nhặt, quỳ, ngồi xổm…), thay PICK_UP từ 15/12
 ACTION_WINDOW = (-0.5, 2.5)
-POSTURE_AFTER = {"FALL": "nằm", "SIT_DOWN": "ngồi", "STAND_UP": "đứng", "LIE_DOWN": "nằm", "PICK_UP": "đứng"}
+POSTURE_AFTER = {"FALL": "nằm", "SIT_DOWN": "ngồi", "STAND_UP": "đứng", "LIE_DOWN": "nằm", "BEND": "đứng"}
 
 # Phím ghi nhãn trên logger: phím -> (event, value). R (nhịp thở) và T (ghi chú) cần gõ thêm nên xử lý riêng.
 KEYMAP = {
@@ -16,7 +16,7 @@ KEYMAP = {
     "s": ("STATE", "STILL"), "d": ("STATE", "DOWN"),
     "b": ("STATE", "BREATH_ABN"), "p": ("STATE", "PAUSE"),
     "f": ("ACTION", "FALL"), "g": ("ACTION", "SIT_DOWN"), "u": ("ACTION", "STAND_UP"),
-    "l": ("ACTION", "LIE_DOWN"), "c": ("ACTION", "PICK_UP"),
+    "l": ("ACTION", "LIE_DOWN"), "c": ("ACTION", "BEND"),
     "+": ("COUNT", "+1"), "=": ("COUNT", "+1"), "-": ("COUNT", "-1"),
 }
 

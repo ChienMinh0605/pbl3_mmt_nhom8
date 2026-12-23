@@ -356,10 +356,14 @@ def session_windows(d, window=6.0, rate=100.0, valid_ratio=0.7):
     return meta, pd.DataFrame(rows)
 
 
-def action_windows(d, window=3.0, step=0.5, rate=100.0, valid_ratio=0.7):
-    """Mục 5.2: window động tác 3 s trượt 0,5 s, chỉ khi có đúng 1 người → DataFrame."""
+def action_windows(d, window=3.0, step=0.5, rate=100.0, valid_ratio=0.7, nhan_dong_tac=True, so_nguoi=(1,)):
+    """Mục 5.2: window động tác 3 s trượt 0,5 s, chỉ khi số người thuộc so_nguoi (mặc định đúng 1 người) → DataFrame.
+    nhan_dong_tac=False: bỏ qua nhãn động tác, giữ MỌI window (action = NONE) – dong_tac.py tự gán nhãn sau.
+    so_nguoi=(0, 1): giữ cả lúc phòng trống (lớp trạng thái EMPTY, 16/12)."""
     meta, boards, labels = load_session(d)
     L = Labels(labels)
+    if not nhan_dong_tac:
+        L.actions = []
     t0 = min(v[0][0] for v in boards.values())
     t1 = max(v[0][-1] for v in boards.values())
     rows = []
@@ -376,7 +380,8 @@ def action_windows(d, window=3.0, step=0.5, rate=100.0, valid_ratio=0.7):
         mid = (a + b) / 2
         i = np.searchsorted(L.state_t, mid, side="right") - 1
         state = L.state_v[i] if i >= 0 else None
-        if state in (None, "PAUSE") or L.people(mid) != 1:
+        n_nguoi = L.people(mid)
+        if state in (None, "PAUSE") or n_nguoi not in so_nguoi:
             continue
         row = {"session_id": meta["session_id"], "win_start": round(a, 4), "win_end": round(b, 4)}
         ok = True
@@ -387,7 +392,7 @@ def action_windows(d, window=3.0, step=0.5, rate=100.0, valid_ratio=0.7):
             ok &= (j - i) >= valid_ratio * rate * window
             if j - i >= 20:
                 row.update(window_features(amp[i:j], rssi[i:j], prefix=p, shape=True, rate=rate))
-        row.update({"valid": int(ok), "n_people": 1, "action": action, "state": state})
+        row.update({"valid": int(ok), "n_people": n_nguoi, "action": action, "state": state})
         rows.append(row)
     return meta, pd.DataFrame(rows)
 

@@ -254,7 +254,7 @@ host_time,event,value
 | `ACTION` | `SIT_DOWN` | `G` | **(v0.3)** Ngồi xuống |
 | `ACTION` | `STAND_UP` | `U` | **(v0.3)** Đứng dậy |
 | `ACTION` | `LIE_DOWN` | `L` | **(v0.3)** Nằm xuống (chủ động, không phải ngã) |
-| `ACTION` | `PICK_UP` | `C` | **(v0.3)** Cúi nhặt đồ – động tác dễ nhầm với ngã |
+| `ACTION` | `BEND` | `C` | Cúi xuống: nhặt đồ, quỳ, ngồi xổm, cúi làm việc khác (thay `PICK_UP` của v0.3 từ 15/12/2026) – động tác dễ nhầm với ngã |
 | `COUNT` | `+1` / `-1` | `+` / `-` | Có người vào / ra (số người trong phòng, gồm cả khách) |
 | `RATE` | số nhịp/phút | `R` | **(v0.3)** Nhịp thở đáp án (theo app máy đếm nhịp); gõ số rồi Enter |
 | `NOTE` | chữ tự do | `T` | Ghi chú |
@@ -265,7 +265,7 @@ Một nhãn `STATE` có hiệu lực **từ thời điểm bấm đến lần b�
 (`t` = lúc bấm; 3 giây, bằng độ dài đoạn của WiFall). Sau `FALL` bấm `D`; sau các động tác khác bấm `S` hoặc `A`
 theo tình huống. `FALL` không còn là `STATE` như ở v0.2.
 
-**Tư thế sau động tác** (để suy ra tư thế hiện tại): `SIT_DOWN` → ngồi; `STAND_UP`, `PICK_UP` → đứng;
+**Tư thế sau động tác** (để suy ra tư thế hiện tại): `SIT_DOWN` → ngồi; `STAND_UP`, `BEND` → đứng;
 `LIE_DOWN`, `FALL` → nằm.
 
 `RATE` có hiệu lực từ lúc bấm đến lần `RATE` tiếp theo hoặc lần đổi sang `STATE` khác `STILL` / `DOWN` / `BREATH_ABN`.
@@ -357,7 +357,7 @@ Window **3 giây, trượt 0,5 giây**, chỉ dùng cho chế độ 1 người. 
 
 | Cột | Ý nghĩa |
 |---|---|
-| `action` | `FALL`, `SIT_DOWN`, `STAND_UP`, `LIE_DOWN`, `PICK_UP`, hoặc `NONE` |
+| `action` | `FALL`, `SIT_DOWN`, `STAND_UP`, `LIE_DOWN`, `BEND`, hoặc `NONE` |
 | `state` | Nhãn `STATE` tại giữa window (để lấy mẫu `NONE` từ cả đoạn `ACTIVE` lẫn `STILL`) |
 | Đặc trưng | Tên cột có tiền tố board như trên. Hiện `features.py` dùng 4 đặc trưng độ phân tán (như window 6 s) + 2 đặc trưng hình dạng mỗi RX: `<board>_shape_peak` (biến thiên lớn nhất trong 0,1 s của biên độ trung bình), `<board>_shape_ratio` (độ dao động nửa sau / nửa đầu window), và 13 đặc trưng chuyển động trên thành phần chính PC1 của các sóng mang con: `<board>_shape_{pc1,cvmed,cvmax,b0..b4,slope,pos,after,before,busy}` (ý nghĩa: docstring `features.py`) |
 
@@ -452,3 +452,4 @@ viết `features.py` xuất file đúng mục 5 và 5.2~~ – Chiến làm xong 
 | 0.1 | 09/11/2026 | Chiến | Bản nháp đầu tiên; bổ sung các trường `simulated`, `ports`, `stats` của `meta.json` theo `laptop/logger.py` |
 | 0.2 | 21/11/2026 | Chiến | Bài toán mới (giám sát an toàn): nhãn `ACTIVE`, `STILL`, `FALL`, `DOWN`, `BREATH_ABN` thay `WALK`, `STATIC`, `MULTI`; số người lấy từ `COUNT`; file đặc trưng thêm `activity`, `n_people`; `meta.json` có thể có khối `simulator` (dữ liệu mô phỏng Sionna RT) |
 | 0.3 | 22/11/2026 | Chiến | TX phát ESP‑NOW broadcast thay SoftAP + ping; 2 RX (`RX1`, `RX2`), dòng `CSI` thêm `rx_seq`, `csi.csv` thêm cột `board`; chấp nhận `len` 104; `FALL` chuyển từ `STATE` sang sự kiện `ACTION` cùng `SIT_DOWN`, `STAND_UP`, `LIE_DOWN`, `PICK_UP`; thêm `RATE` (nhịp thở đáp án); cột đặc trưng có tiền tố board, thêm `breath_rate`; thêm file window động tác 3 s (mục 5.2) |
+| 0.3 (sửa nhãn) | 15/12/2026 | Chiến | Động tác `PICK_UP` (cúi nhặt) đổi thành `BEND` (cúi xuống – nhặt hay không, gồm quỳ, ngồi xổm, cúi làm việc khác); `labels.csv` các buổi đã thu được sửa lại (bản trước `labels_truoc_cui.csv`); định dạng file không đổi |

@@ -56,12 +56,12 @@ Chi tiết số liệu, bảng so sánh baseline `B1–B4` và phân tích thàn
 
 | Thư mục / tài liệu | Nội dung chính |
 |---|---|
-| [`causalwihar/`](causalwihar/) | Tài liệu kỹ thuật (`docs/`), bộ **5 hình chuẩn IEEE** (`figures/`), bộ **3 bảng chuẩn IEEE** (`tables/`), mã nguồn & log baseline `B1–B4` (`baselines/`) và thực nghiệm chính (`experiments/`) |
-| [`firmware/`](firmware/) | Firmware ESP32-C3 phát (`tx/`), ESP32-S3 thu CSI (`rx/`) và engine suy luận `CausalWiHAR` thời gian thực + dashboard local (`causalwihar_s3/`) |
-| [`laptop/`](laptop/) | Bộ công cụ thu thập dữ liệu, xử lý đặc trưng và tiện ích dùng chung |
+| [`causalwihar/`](causalwihar/) | Tài liệu kỹ thuật (`docs/`), thư viện Python lõi (`core/`), trọng số PyTorch đã huấn luyện (`models/`), bộ **5 hình chuẩn IEEE** (`figures/`), bộ **3 bảng chuẩn IEEE** (`tables/`), mã nguồn & log baseline `B1–B4` (`baselines/`) và thực nghiệm chính (`experiments/`) |
+| [`firmware/`](firmware/) | Firmware ESP32-C3 phát (`tx/`), ESP32-S3 thu CSI (`rx/`) và engine suy luận `CausalWiHAR v2.0` (kèm sẵn 3 file `.bin` nạp trực tiếp) + dashboard local (`causalwihar_s3/`) |
+| [`laptop/`](laptop/) | Bộ công cụ thu thập dữ liệu CSI (`logger.py`, `thu_tu_dong.py`, `kiem_tra_buoi_thu.py`) và mô-đun đọc đặc trưng dùng chung (`features.py`, `nhan.py`) |
 | [`Dac_ta_dinh_dang_du_lieu.md`](Dac_ta_dinh_dang_du_lieu.md) | Đặc tả định dạng dữ liệu chuẩn giữa phần cứng và pipeline xử lý |
 
-*(Dữ liệu thô CSI, file `.pkl`, trọng số mô hình `.pt`/`.bin`, thư mục `build/` và tài liệu tham khảo có bản quyền được loại trừ qua `.gitignore`.)*
+*(Dữ liệu CSI thô `data/`, file `.pkl`, thư mục `build/` và bài báo PDF có bản quyền được loại trừ qua `.gitignore`; trọng số mô hình PyTorch `causalwihar/models/*.pt` và 3 file nhị phân firmware `firmware/causalwihar_s3/main/*.bin` đều đã đi kèm sẵn trong kho mã nguồn.)*
 
 ---
 
@@ -77,9 +77,12 @@ Chi tiết số liệu, bảng so sánh baseline `B1–B4` và phân tích thàn
     firmware/causalwihar_s3/main/cw_model.c \
     firmware/causalwihar_s3/main/cw_bench.c \
     firmware/causalwihar_s3/host/test_host.c \
-    -lm -o /tmp/cw_test && /tmp/cw_test
+    -lm -o /tmp/cw_test && /tmp/cw_test \
+    firmware/causalwihar_s3/main/causalwihar_f32.bin \
+    firmware/causalwihar_s3/main/causalwihar_i8.bin \
+    firmware/causalwihar_s3/main/test_stream.bin
   ```
-- **Chạy dashboard theo dõi trực tiếp với ESP32-S3:** xem hướng dẫn trong [`firmware/causalwihar_s3/README.md`](firmware/causalwihar_s3/README.md).
+- **Build & nạp trực tiếp lên ESP32-S3 (`v2.0`) + mở dashboard:** xem hướng dẫn trong [`firmware/causalwihar_s3/README.md`](firmware/causalwihar_s3/README.md).
 
 ---
 

@@ -196,16 +196,20 @@ Cả 3 mức đều là **cùng một kiến trúc `CausalWiHAR`**, chỉ khác 
 ### 8.1. Hạn chế (dùng cho mục Limitations của paper)
 - **Một người thực hiện:** toàn bộ dữ liệu huấn luyện `Room-A` và `Test-A` do cùng một người thực hiện; chưa có phép thử riêng cho người khác trong cùng phòng. `Room-B` đổi nhiều yếu tố cùng lúc nên không tách được riêng ảnh hưởng của người thực hiện.
 - **Chéo phòng zero-shot còn yếu** (`Macro 0,431`, `Frozen BN 0,510`): cần ít dữ liệu hiệu chuẩn phòng mới hoặc cơ chế khóa/mở `AdaBN`.
+- **Trôi thống kê `Causal AdaBN` khi chạy luồng dài không i.i.d.:** tương tự hạn chế đã biết của thích nghi BatchNorm trực tuyến trên luồng có tương quan thời gian và mất cân bằng lớp (Gong et al., *NOTE*, NeurIPS 2022), khi board chạy liên tục qua nhiều đoạn tĩnh kéo dài (>10–15 phút không reset), phân phối thống kê BN dịch dần làm giảm `EMPTY` và `DOWN` sau nằm chậm; cần reset theo phiên hoặc áp dụng cơ chế điều tiết thích nghi BN.
 
 ---
 
-## 9. Kết quả triển khai thực tế trên phần cứng ESP32-S3 N16R8 (`v1.1`, `240 MHz`)
+## 9. Kết quả triển khai thực tế trên phần cứng ESP32-S3 N16R8 (`v2.0`, `240 MHz`)
 
-> Firmware C thuần: `firmware/causalwihar_s3/` (log: `esp32s3_live_test_v11.log`, `esp32s3_bench_v11.log`).
+> Firmware C thuần: `firmware/causalwihar_s3/` (`v2.0`, kèm sẵn 3 file `.bin`; log benchmark gốc `v1.1`: `esp32s3_bench_v11.log`, `esp32s3_live_test_v11.log`).
 
-### 8.1. `BOARD_BENCH DAT` trên ESP32-S3 (Flash)
+### 9.1. `BOARD_BENCH DAT` trên ESP32-S3 (Flash)
 - **`SI-CSI (34×36)`:** `max|diff| = 5,662e-06` | **`0,760–0,762 ms/win`**.
-- **`RAW DSP` (`2.996` gói / 30 s):** `42` cửa sổ | `bad=0` | **`24,10 ms/s`** (`17,21 ms/hop`).
+- **`RAW DSP` (`2.996` gói / 30 s):** `42` cửa sổ | `bad=0` | `spec0 = -4,70 [-7,42..0,08]` (`v2.0` đã sửa triệt để lệch `spec`/`doppler`/`alignment`, khớp Python `r > 0,999`) | **`24,10 ms/s`** (`17,21 ms/hop`).
+- **Replay end-to-end từ CSI thô qua code C `v2.0` (`Test-A`, 5 buổi):**
+  - `FP32 K=5`: **`Macro-F1 = 0,921`** (`FALL 0,924`, `LIE 0,860`, `DOWN 0,942`, `WALK 0,963`, `EMPTY 0,885`, `KHAC 0,951`, `D→E = 0,0%`, `37/40`, `FA = 1 [0,4/h]`).
+  - `INT8 K=5`: **`Macro-F1 = 0,916`** (`FALL 0,924`, `LIE 0,861`, `DOWN 0,939`, `WALK 0,964`, `EMPTY 0,864`, `KHAC 0,947`, `D→E = 0,0%`, `37/40`, `FA = 1 [0,4/h]`).
 - **`CausalWiHAR-FP32` (`801,2 KB`):**
   - Batch `K=1`: **`37,36 ms/hop`** (`7,5%`, `0/220`, `p6=1,19e-06`)
   - Batch `K=3`: **`99,53 ms/hop`** (`19,9%`, `0/220`, `p6=4,77e-07`)
@@ -218,9 +222,11 @@ Cả 3 mức đều là **cùng một kiến trúc `CausalWiHAR`**, chỉ khác 
   - Streaming `LIVE K=5`: **`avg=177,97 / max=211,44 ms/hop`** (`si=0,62 cd=70,90 pt=16,02 tc=90,43`), `mismatch=4/200`.
 - **Bộ nhớ sau `BOARD_BENCH`:** `SRAM_free = 107 KB` (`min = 72 KB`), `PSRAM_free = 6.335 KB`, `stack_free = 5.412 B`, `0` crash/reboot.
 
-### 8.2. Kiểm thử live 114 s với ESP32-C3 TX (`CausalWiHAR-Ens5, K=5, FP32`)
-- `n_rx = 95–102 gói/s` (TB **`98,8 gói/s`**), **`qdrop = 0`** suốt toàn bộ `114 s` (vượt mốc `Causal AdaBN` 64 và >128 cửa sổ).
-- `avg_ms = 179,3–195,9 ms/hop` (TB **`191,3 ms`**, **`38,3%`** ngân sách `500 ms`), `max_ms = 196,5 ms/hop` (`CD: 85,5–87,8 ms | PT: 0,4–3,1 ms | TCN: 92,6–106,2 ms`).
+### 9.2. Kiểm thử live trực tiếp với ESP32-C3 TX (`CausalWiHAR v2.0`, `K=5, FP32`)
+- **Kiểm tra ổn định dòng 114 s:** `n_rx = 95–102 gói/s` (TB **`98,8 gói/s`**), **`qdrop = 0`**, `avg_ms = 191,3 ms/hop` (`38,3%` ngân sách `500 ms`).
+- **2 buổi thử kịch bản thực tế trên board ngày 23/12 (`23,2` phút liên tục, `qdrop = 0`, `avg = 202,9–203,9 ms/hop`, `SRAM min = 69 KB`, `PSRAM = 6.334 KB`):**
+  - **Buổi 1 (vừa reset, `11,6` phút):** đạt **`24/27` mốc (`88,9%`)**, bắt **`2/2` `FALL`** (`p = 0,96–1,00`), **`2/2` `LIE_DOWN`** (`p = 0,92–0,93`), **`4/4` `SIT_DOWN`/`NGOI_YEN`**, **`EMPTY 100%` đầu / `99%` cuối**, `WALK 84%`, `DOWN` TB **`82,3%`**, `0` báo nhầm trong lúc tập.
+  - **Buổi 2 (chạy tiếp không reset từ phút thứ 6 → phút 17,8):** bắt **`2/2` `FALL`**, **`2/2` `LIE_DOWN`**, `7/7` `DUNG_YEN`, `2/2` `NGOI_YEN`, `0` báo nhầm trong lúc tập; nhưng `EMPTY` giảm còn `78% / 61%` và `DOWN` sau nằm chậm giảm — minh họa trực tiếp hiện tượng trôi `Causal AdaBN` nêu ở mục 8.1.
 
 ---
 
@@ -253,5 +259,6 @@ Cả 3 mức đều là **cùng một kiến trúc `CausalWiHAR`**, chỉ khác 
 
 ## 11. Các bước tiếp theo (trước hạn 28/12/2026)
 1. ~~**Hoàn tất 4 baseline thực nghiệm `B1–B4`**~~ — **ĐÃ HOÀN TẤT** (`baselines/run_b1..b4.log`).
-2. Thử động tác thực tế qua dashboard local (`firmware/causalwihar_s3/dashboard/`).
-3. Xuất sơ đồ kiến trúc & bố trí thực nghiệm bằng **PowerPoint (`.pptx`)** vector + vẽ biểu đồ số liệu chuẩn IEEE 300 DPI (`matplotlib`), hoàn thiện báo cáo/paper và slide bảo vệ.
+2. ~~**Chốt bộ 5 hình + 3 bảng chuẩn IEEE**~~ — **ĐÃ HOÀN TẤT** (`figures/CausalWiHAR_Figures.{pptx,pdf}`, `tables/IEEE_Tables.{tex,md}`).
+3. ~~**Kiểm thử thực tế & hoàn thiện firmware `v2.0` trên ESP32-S3**~~ — **ĐÃ HOÀN TẤT** (`firmware/causalwihar_s3/`).
+4. Hoàn thiện **bài báo khoa học cuối kỳ chuẩn IEEE** (bản tiếng Anh trước, sau đó bản tiếng Việt bám sát).

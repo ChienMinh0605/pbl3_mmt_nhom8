@@ -2,7 +2,7 @@
 laptop/logger_config.json
 data/
 results/
-models/
+/models/
 __pycache__/
 *.pyc
 
